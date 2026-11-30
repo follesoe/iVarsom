@@ -1,1 +1,7 @@
-The Skredvarsel app displays up-to-date avalanche warnings from the Norwegian Avalanche Warning Service and www.varsom.no. You can access the avalanche warning for selected regions or based on your current location. A significant feature of the app is displaying the recent avalanche warning as widgets. No sign-in is required.
+Version 6.1 adds Icelandic Meteorological Office (Veðurstofa Íslands) forecasts for all five Iceland regions, an Icelandic interface, and country selection in Settings. Existing Norway and Sweden forecasts remain available. No account or sign-in is required.
+
+To review Iceland, open Settings → Countries and leave Iceland enabled, then select Tröllaskagi, utanverður or another Iceland region. Forecasts come from the official public service at gottvedur.is; availability depends on the region, date and season. The latest bulletin is supplied in Icelandic or English. Historical bulletin details are unavailable for Iceland.
+
+Widgets support a selected region and today or tomorrow. If the provider has no forecast for that day, the widget displays an unavailable message. Hiding a country filters browsing and suggestions without invalidating saved favorites or configured widgets.
+
+Country preferences on Apple Watch are configured separately from the iPhone.

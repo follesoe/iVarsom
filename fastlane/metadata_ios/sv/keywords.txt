@@ -1,1 +1,1 @@
-lavinprognos,lavinfara,topptur,offpist,skidåkning,splitboard,snowboard,fjäll,snö,varsom
+lavinprognos,lavinfara,vedur,topptur,offpist,skidåkning,splitboard,snowboard,fjäll,snö,varsom,widget

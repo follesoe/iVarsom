@@ -1,13 +1,19 @@
-Check the avalanche danger in Norway and Sweden at a glance, right on your Mac desktop.
+Check the avalanche danger in Norway, Sweden and Iceland at a glance, right on your Mac desktop.
 
-The app shows the daily avalanche forecast from the Norwegian Avalanche Warning Service (varsom.no) and the Swedish Environmental Protection Agency (lavinprognoser.se) for every forecast region, or for the region you’re in.
+Read regional forecasts from the Norwegian Avalanche Warning Service (varsom.no), the Swedish Environmental Protection Agency (lavinprognoser.se) and the Icelandic Meteorological Office, Veðurstofa Íslands (gottvedur.is). Iceland coverage includes all five forecast regions.
 
 • Desktop and Notification Center widgets with today’s or tomorrow’s danger level
-• A map of all regions, colored by danger level
-• Full forecasts with avalanche problems, exposed aspects and elevations
-• Earlier and coming days, emergency warnings, and saved forecasts when you’re offline
-• Ask Siri about your favorites or any region, including earlier days, and use forecasts in Shortcuts
-• Machine translation of forecast text into your language
-• Full VoiceOver support
+• Choose which countries appear in region lists, maps and widget suggestions
+• Explore a regional map colored by danger level
+• Read full forecasts with avalanche problems, exposed aspects and elevations
+• Browse earlier and upcoming forecasts where the provider makes them available
+• See emergency warnings and previously downloaded forecasts when you are offline
+• Ask Siri about a region or your favorites, and use forecasts in Shortcuts
+• Translate forecast text between supported languages
+• Eight interface languages, including Icelandic
+
+Designed for Mac, with a flexible window layout and VoiceOver support.
+
+Forecast availability varies by region and season. Icelandic forecasts are supplied in Icelandic or English; historical bulletin details are not available for Iceland.
 
 Always read the full forecast and make your own assessment in avalanche terrain.
