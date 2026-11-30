@@ -122,7 +122,7 @@ struct ForecastLookupTests {
 
     private func lookup(now: Date) -> (ForecastLookup, SharedForecastStore) {
         let store = SharedForecastStore(directory: directory.url, now: { now })
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil, language: { .english }, now: { now })
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil, language: { .english }, now: { now })
         return (ForecastLookup(repository: repository, store: store, language: .english, now: { now }), store)
     }
 

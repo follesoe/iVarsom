@@ -361,7 +361,7 @@ struct ServicePlatformTests {
     func appSharesDownload() async throws {
         let store = SharedForecastStore(directory: directory.url)
         let now = now
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil,
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil,
             language: { .norwegian }, sharedForecasts: store, now: { now })
         _ = try await repository.loadWarnings(WarningRequest(regionID: 3003, date: now, daysBefore: 1, daysAfter: 2), cachePolicy: .networkOnly)
         norway.detailed = { _ in Issue.record("A fresh shared snapshot should avoid a duplicate fetch"); throw TestFailure.offline }
@@ -377,7 +377,7 @@ struct ServicePlatformTests {
         await store.save(ForecastFixtures.snapshot())
         norway.detailed = { _ in [Fixtures.warning(danger: .level5)] }
         let now = now
-        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, cache: nil),
+        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil),
             store: store, now: { now }, language: { .norwegian })
         #expect(try await service.load(regionID: 3003, forceRefresh: true).snapshot.warnings.first?.DangerLevel == .level5)
     }
@@ -389,7 +389,7 @@ struct ServicePlatformTests {
         norway.detailed = { _ in throw TestFailure.offline }
         let originalDownload = now
         let retryTime = now.addingTimeInterval(3600)
-        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, cache: nil),
+        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil),
             store: store, now: { retryTime }, language: { .norwegian })
         let loaded = try await service.load(regionID: 3003, forceRefresh: true)
         #expect(loaded.isCached)
@@ -418,7 +418,7 @@ struct ServicePlatformTests {
             return Data(#"{"content":{"forecast":{"id":123,"risk":3,"areaId":1,"validFrom":"Friday 20/02-2026 18:00","validTo":"Saturday 21/02-2026 18:00","publishedDate":"2026-02-20","location":"Abisko"}}}"#.utf8)
         }
         let client = LavinprognoserApiClient(transport: transport, now: { current })
-        let repository = WarningRepository(norway: norway, sweden: client, cache: nil,
+        let repository = WarningRepository(norway: norway, sweden: client, iceland: StubIcelandClient(), cache: nil,
             language: { .norwegian }, sharedForecasts: store, now: { current })
         let service = ForecastService(repository: repository, store: store, now: { current }, language: { .norwegian })
         let loaded = try await service.load(regionID: 100001, forceRefresh: true)
@@ -436,9 +436,36 @@ struct ServicePlatformTests {
         await store.save(ForecastFixtures.snapshot())
         norway.detailed = { _ in throw CancellationError() }
         let now = now
-        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, cache: nil),
+        let service = ForecastService(repository: WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil),
             store: store, now: { now }, language: { .norwegian })
         await #expect(throws: CancellationError.self) { try await service.load(regionID: 3003, forceRefresh: true) }
+    }
+
+    @Test("A confirmed missing Swedish forecast clears old data and supplies an unavailable widget timeline",
+          arguments: [ForecastDay.today, .tomorrow])
+    func missingSwedishForecastProducesUnavailableTimeline(day: ForecastDay) async throws {
+        let now = now
+        let store = SharedForecastStore(directory: directory.url)
+        var oldWarning = ForecastFixtures.warning(danger: .level4)
+        oldWarning.RegionId = 100003
+        await store.save(ForecastSnapshot(regionID: 100003, language: "sweden-2",
+            requestStartedAt: now, downloadedAt: now, warnings: [oldWarning]))
+        let transport = StubTransport { _ in Data(#"{"content":{"forecast":null}}"#.utf8) }
+        let client = LavinprognoserApiClient(transport: transport, now: { now })
+        let repository = WarningRepository(norway: norway, sweden: client, iceland: StubIcelandClient(), cache: nil,
+            language: { .english }, now: { now })
+        let service = ForecastService(repository: repository, store: store, now: { now }, language: { .english })
+
+        let loaded = try await service.load(regionID: 100003, forceRefresh: true)
+        #expect(!loaded.isCached)
+        #expect(loaded.snapshot.warnings.isEmpty)
+        let timeline = ForecastTimeline(loaded: loaded, day: day, now: now)
+        #expect(!timeline.entries.isEmpty)
+        #expect(timeline.entries.first?.date == now)
+        #expect(timeline.entries.allSatisfy { $0.warning == nil })
+        #expect(timeline.refreshAfter == now.addingTimeInterval(60 * 60))
+        let persisted = try #require(await store.load(regionID: 100003, language: "sweden-2", now: now))
+        #expect(persisted.warnings.isEmpty)
     }
 
     @Test("Unknown regions fail without substituting a default region")

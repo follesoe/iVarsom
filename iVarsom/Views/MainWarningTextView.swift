@@ -19,8 +19,8 @@ struct MainWarningTextView: View {
         return translatedTexts[text] ?? text
     }
 
-    private var isSwedishForecast: Bool {
-        Country.from(regionId: selectedWarning.RegionId) == .sweden
+    private var country: Country {
+        Country.from(regionId: selectedWarning.RegionId)
     }
 
     var body: some View {
@@ -145,19 +145,20 @@ struct MainWarningTextView: View {
         VStack(alignment: .leading, spacing: 16) {
             Divider()
             VStack(alignment: .leading, spacing: 6) {
-                Text(isSwedishForecast
-                    ? "Data from Swedish Environmental Protection Agency."
-                    : "Data from The Norwegian Avalanche Warning Service.")
+                Text(country.attribution)
                     .font(.footnote.weight(.medium))
                 Text("Published: \(selectedWarning.PublishTime.formatted(date: .abbreviated, time: .shortened))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let downloaded = selectedWarning.DownloadedAt {
+                    Text("Downloaded: \(downloaded.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             Link(destination: selectedWarning.VarsomUrl) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(isSwedishForecast
-                        ? "Read complete warning on lavinprognoser.se."
-                        : "Read complete warning on Varsom.no.")
+                    Text(country.forecastLinkTitle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "arrow.up.right")
                         .accessibilityHidden(true)

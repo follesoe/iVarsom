@@ -13,7 +13,7 @@ struct WarningRepositoryTests {
     }
 
     @Test func swedishRequestsUseTheRepositoryLanguage() async throws {
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil, language: { .english })
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil, language: { .english })
         _ = try await repository.loadRegions()
         _ = try await repository.loadWarnings(
             WarningRequest(regionID: 100001, date: Fixtures.date, daysBefore: 1, daysAfter: 2),
@@ -28,7 +28,7 @@ struct WarningRepositoryTests {
         var detailed = Fixtures.warning(3003, date: day)
         detailed.EmergencyWarning = "Large natural avalanches expected."
         norway.detailed = { [detailed] _ in [detailed] }
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil, language: { .english })
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil, language: { .english })
         let norwegian = try await repository.loadWarnings(on: day, regionID: 3003)
         #expect(norwegian.first?.EmergencyWarning == "Large natural avalanches expected.")
         let swedish = try await repository.loadWarnings(on: day, regionID: 100001)
@@ -39,7 +39,7 @@ struct WarningRepositoryTests {
 
     @Test func archiveRequestsNeverReplaceSharedForecasts() async throws {
         let store = SharedForecastStore(directory: directory.url)
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil, sharedForecasts: store)
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil, sharedForecasts: store)
         _ = try await repository.loadWarnings(on: Fixtures.date.addingTimeInterval(-86400 * 400), regionID: 3003)
         let key = SharedForecastStore.languageKey(regionID: 3003, language: VarsomApiClient.currentLang())
         #expect(await store.load(regionID: 3003, language: key, now: Fixtures.date) == nil)
@@ -49,7 +49,7 @@ struct WarningRepositoryTests {
         let cache = CacheService(directory: directory.url)
         let cached = Fixtures.warning(danger: .level2)
         await cache.saveWarningsDetailed([cached], regionId: 3003)
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: cache)
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: cache)
         let loaded = try await repository.loadWarnings(query, cachePolicy: .networkOnly)
         #expect(loaded.source == .network)
         #expect(await cache.loadWarningsDetailed(regionId: 3003)?.first?.DangerLevel == .level2)
@@ -61,7 +61,7 @@ struct WarningRepositoryTests {
         let gate = WarningGate()
         norway.detailed = { _ in try await gate.load() }
         let cache = CacheService(directory: directory.url)
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: cache)
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: cache)
         let first = Task { try await repository.loadWarnings(query) }
         await gate.waitUntilStarted()
         norway.detailed = { _ in [Fixtures.warning(danger: .level4)] }
@@ -72,7 +72,7 @@ struct WarningRepositoryTests {
     }
 
     @Test(arguments: [3003, 100001]) func summaryRequestsRouteToCorrectProvider(regionID: Int) async throws {
-        let repository = WarningRepository(norway: norway, sweden: sweden, cache: nil)
+        let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil)
         let request = WarningRequest(regionID: regionID, date: Fixtures.date, daysBefore: 0, daysAfter: 0)
         let warnings = try await repository.loadSummaries(request)
         #expect(warnings.first?.RegionId == regionID)

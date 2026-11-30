@@ -13,8 +13,7 @@ enum ForecastDay: String, AppEnum, Codable, Sendable {
 enum ForecastSelection {
     static func calendar(regionID: Int) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: Country.from(regionId: regionID) == .sweden
-            ? "Europe/Stockholm" : "Europe/Oslo")!
+        calendar.timeZone = TimeZone(identifier: Country.from(regionId: regionID).timeZoneIdentifier)!
         return calendar
     }
 

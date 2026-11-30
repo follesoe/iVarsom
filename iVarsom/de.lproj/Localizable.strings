@@ -206,8 +206,8 @@
 "Open local forecast" = "Lokale Vorhersage öffnen";
 "Open the full bulletin for a region or your current position." = "Die Vorhersage für eine Region oder deinen aktuellen Standort öffnen.";
 "Open a selected region, or use your current position." = "Eine gewählte Region öffnen oder den aktuellen Standort verwenden.";
-"Get a published avalanche forecast for Norway or Sweden." = "Eine veröffentlichte Lawinenvorhersage für Norwegen oder Schweden abrufen.";
-"Current or tomorrow's published forecast for Norway and Sweden." = "Die aktuelle oder morgige Lawinenvorhersage für Norwegen und Schweden.";
+"Get a published avalanche forecast for Norway or Sweden." = "Rufe eine veröffentlichte Lawinenvorhersage für Norwegen, Schweden oder Island ab.";
+"Current or tomorrow's published forecast for Norway and Sweden." = "Aktuelle oder für morgen veröffentlichte Vorhersage für Norwegen, Schweden und Island.";
 "The avalanche danger level in %@ for %@ is %@." = "Die Lawinengefahrenstufe in %@ am %@ ist %@.";
 
 /* Shortcuts parameter summaries */
@@ -253,7 +253,7 @@
 "last Saturday" = "letzten Samstag";
 "last Sunday" = "letzten Sonntag";
 "Get Avalanche Forecast for Date" = "Lawinenvorhersage für ein Datum abrufen";
-"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Die für einen Tag in Norwegen oder Schweden veröffentlichte Lawinenvorhersage abrufen, auch aus früheren Saisons.";
+"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Rufe die veröffentlichte Lawinenvorhersage für ein Datum ab. Die Verfügbarkeit älterer Vorhersagen hängt vom Anbieter ab.";
 "Date" = "Datum";
 "Get avalanche forecast for ${region} on ${date}" = "Lawinenvorhersage für ${region} am ${date} abrufen";
 "Which day?" = "Für welchen Tag?";
@@ -273,3 +273,14 @@
 "Region Id" = "Regions-ID";
 "Region unavailable" = "Region nicht verfügbar";
 "No selected region" = "Keine Region ausgewählt";
+
+/* Countries, settings and Iceland */
+"Iceland" = "Island";
+"Settings" = "Einstellungen";
+"Countries" = "Länder";
+"All elevations" = "Alle Höhenlagen";
+"Data from the Icelandic Meteorological Office." = "Daten vom isländischen Wetterdienst.";
+"Read the full forecast on vedur.is." = "Vollständige Vorhersage auf vedur.is lesen";
+"Downloaded: %@" = "Heruntergeladen: %@";
+"Choose the countries shown in region lists, maps and widget choices. Keep at least one selected. Saved widgets, shortcuts and favorites are kept. Current location works across all supported countries." = "Wähle die Länder für Regionslisten, Karten und die Widget-Auswahl. Mindestens ein Land muss ausgewählt bleiben. Gespeicherte Widgets, Kurzbefehle und Favoriten bleiben erhalten. Der aktuelle Standort funktioniert in allen unterstützten Ländern.";
+"Search regions" = "Regionen suchen";

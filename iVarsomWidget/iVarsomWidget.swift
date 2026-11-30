@@ -455,6 +455,10 @@ private struct UnavailableForecastWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: WarningEntry
 
+    private var message: String {
+        entry.errorMessage ?? String(localized: "No warning available")
+    }
+
     private var isCompact: Bool {
         #if os(watchOS)
         return family == .accessoryCircular || family == .accessoryCorner
@@ -466,18 +470,22 @@ private struct UnavailableForecastWidgetView: View {
     var body: some View {
         Group {
             if family == .accessoryInline {
-                Text("\(entry.currentWarning.RegionName): —")
+                Text("\(entry.currentWarning.RegionName): \(message)")
             } else if isCompact {
                 Image(systemName: "exclamationmark.triangle")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.currentWarning.RegionName).font(.headline)
+                    Text(entry.currentWarning.RegionName)
+                        .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                     Text(entry.configuration.day == .tomorrow ? "Tomorrow" : "Current forecast")
                         .font(.caption)
-                    Text(entry.errorMessage ?? String(localized: "No warning available"))
+                    Text(message)
                         .font(.caption)
                         .minimumScaleFactor(0.8)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding()
             }
         }

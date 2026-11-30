@@ -1,0 +1,5 @@
+"CFBundleName" = "Snjóflóðaspá";
+"CFBundleDisplayName" = "Snjóflóðaspá";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Appið notar staðsetningu þína til að sýna snjóflóðaspá fyrir svæðið þar sem þú ert.";
+"NSLocationWhenInUseUsageDescription" = "Appið notar staðsetningu þína til að sýna snjóflóðaspá fyrir svæðið þar sem þú ert.";
+"NSLocationUsageDescription" = "Appið notar staðsetningu þína til að sýna snjóflóðaspá fyrir svæðið þar sem þú ert.";

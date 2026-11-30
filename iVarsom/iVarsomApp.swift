@@ -34,7 +34,7 @@ private struct ContentView: View {
     @State private var browser = AdaptiveBrowserState()
     /// Shared by the compact Map tab and the regular-width detail map, so the
     /// map stays put when iPhone Duo folds or unfolds.
-    @State private var cameraPosition: MapCameraPosition = AvalancheMapView.overviewPosition
+    @State private var mapCamera = RegionMapCamera()
     /// The map centers on the person's location once; afterwards it keeps the
     /// position they chose, across activations and folds.
     @State private var hasCenteredMap = false
@@ -47,11 +47,11 @@ private struct ContentView: View {
         // the map's forecast sheet) lives here rather than in either layout.
         Group {
             if isRegular {
-                RegionList(vm: vm, browser: $browser, cameraPosition: $cameraPosition)
+                RegionList(vm: vm, browser: $browser, cameraPosition: $mapCamera.position)
             } else {
                 TabView(selection: $browser.tab) {
                     Tab("Regions", systemImage: "list.bullet", value: BrowserTab.regions) {
-                        RegionList(vm: vm, browser: $browser, cameraPosition: $cameraPosition)
+                        RegionList(vm: vm, browser: $browser, cameraPosition: $mapCamera.position)
                     }
                     Tab("Map", systemImage: "map", value: BrowserTab.map) {
                         compactMapTab
@@ -62,6 +62,9 @@ private struct ContentView: View {
         // Presented from the root so a forecast chosen on the map stays over the
         // map when iPhone Duo folds or unfolds.
         .sheet(isPresented: mapDetailPresentation) { mapDetailSheet }
+        .onChange(of: vm.countryPreferences.selected, initial: true) { _, countries in
+            mapCamera.updateCountries(countries)
+        }
         .onChange(of: isRegular) { _, isRegular in
             if isRegular {
                 if browser.expand() { vm.selectedRegionID = nil }
@@ -134,9 +137,9 @@ private struct ContentView: View {
 
     private func centerMapOnceOnLocation() {
         guard !hasCenteredMap, let location = vm.location.coordinate else { return }
-        hasCenteredMap = true
+        mapCamera.updateCountries(vm.countryPreferences.selected)
         withAnimation {
-            cameraPosition = AvalancheMapView.userPosition(location)
+            hasCenteredMap = mapCamera.centerOnLocation(location)
         }
     }
 
@@ -162,13 +165,13 @@ private struct ContentView: View {
     private var compactMapTab: some View {
         NavigationStack {
             AvalancheMapView(
-                regions: vm.allRegions, searchTerm: vm.searchTerm,
+                regions: vm.visibleRegions, searchTerm: vm.searchTerm,
                 locate: locate,
                 onRegionSelected: { region in
                     vm.selectedRegionID = region.id
                     browser.showMapDetail(isRegular: false)
                 },
-                cameraPosition: $cameraPosition
+                cameraPosition: $mapCamera.position
             )
             .toolbarBackground(.hidden, for: .navigationBar)
         }

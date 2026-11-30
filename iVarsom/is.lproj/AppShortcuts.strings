@@ -1,0 +1,11 @@
+"Get avalanche warning in ${applicationName}" = "Sækja snjóflóðaspá í ${applicationName}";
+"Avalanche warning from ${applicationName}" = "Snjóflóðaspá frá ${applicationName}";
+"Get avalanche warning for ${region} in ${applicationName}" = "Sækja snjóflóðaspá fyrir ${region} í ${applicationName}";
+"What is the avalanche danger in ${region} with ${applicationName}" = "Hver er snjóflóðahættan á svæðinu ${region} samkvæmt ${applicationName}";
+"Open my local forecast in ${applicationName}" = "Opna spá fyrir næsta svæði í ${applicationName}";
+"What is the avalanche danger tomorrow in ${region} with ${applicationName}" = "Hver er snjóflóðahættan á morgun á svæðinu ${region} samkvæmt ${applicationName}";
+"Get avalanche warnings for my favorites in ${applicationName}" = "Sækja snjóflóðaspár fyrir eftirlætissvæðin mín í ${applicationName}";
+"What is the avalanche danger in my favorites with ${applicationName}" = "Hver er snjóflóðahættan á eftirlætissvæðunum mínum samkvæmt ${applicationName}";
+"What was the avalanche danger in ${region} yesterday with ${applicationName}" = "Hver var snjóflóðahættan á svæðinu ${region} í gær samkvæmt ${applicationName}";
+"What was the avalanche danger ${pastDay} with ${applicationName}" = "Hver var snjóflóðahættan ${pastDay} samkvæmt ${applicationName}";
+"Get an earlier avalanche warning for ${region} in ${applicationName}" = "Sækja eldri snjóflóðaspá fyrir ${region} í ${applicationName}";

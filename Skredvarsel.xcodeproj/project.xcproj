@@ -12,6 +12,7 @@
       "es",
       "fr",
       "it",
+      "is",
       "nb",
       "sv",
     ],
@@ -150,6 +151,14 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             }, {
+              "path": "IcelandMapper.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
               "path": "LavinprognoserMapper.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
@@ -183,6 +192,15 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             }, {
+              "path": "CountryPreferences.swift",
+              "index": true,
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
               "path": "FavoritesService.swift",
               "index": true,
               "target-membership": [
@@ -193,6 +211,14 @@
               ],
             }, {
               "path": "CacheService.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
+              "path": "IcelandApiClient.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
                 "SkredvarselWatch/compile-sources",
@@ -229,6 +255,14 @@
               ],
             }, {
               "path": "ForecastSelection.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
+              "path": "IcelandResponse.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
                 "SkredvarselWatch/compile-sources",
@@ -363,6 +397,7 @@
           "path": "ViewModels",
           "children": [
             { "path": "AdaptiveBrowserState.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "RegionMapCamera.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWatch/compile-sources" ] },
             { "path": "WarningTranslationModel.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             {
               "path": "RegionLocationModel.swift",
@@ -413,7 +448,7 @@
             { "path": "AvalancheMapView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionDetail.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionDetailContainer.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
-            { "path": "RegionList.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "CountrySettingsView.swift", "encoding": "utf8", "target-membership": [ "SkredvarselWatch/compile-sources", "Skredvarsel/compile-sources" ] }, { "path": "RegionList.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionRow.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "UseLocationRow.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             {
@@ -559,6 +594,8 @@
             }, {
               "path": "sv.lproj/Localizable.strings",
             }, {
+              "path": "is.lproj/Localizable.strings",
+            }, {
               "path": "de.lproj/Localizable.strings",
             }, {
               "path": "es.lproj/Localizable.strings",
@@ -582,6 +619,8 @@
             }, {
               "path": "sv.lproj/AppShortcuts.strings",
             }, {
+              "path": "is.lproj/AppShortcuts.strings",
+            }, {
               "path": "de.lproj/AppShortcuts.strings",
             }, {
               "path": "es.lproj/AppShortcuts.strings",
@@ -604,6 +643,8 @@
               "path": "nb.lproj/InfoPlist.strings",
             }, {
               "path": "sv.lproj/InfoPlist.strings",
+            }, {
+              "path": "is.lproj/InfoPlist.strings",
             },
           ],
         }, {
@@ -718,9 +759,10 @@
         { "path": "ForecastAnswerTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "ForecastColumnsLayoutTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "AdaptiveBrowserStateTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
+        { "path": "RegionMapCameraTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "ForecastPlatformTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "PresentationTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
-        { "path": "LavinprognoserMapperTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
+        { "path": "IcelandTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] }, { "path": "CountryPreferencesTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] }, { "path": "LavinprognoserMapperTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "WarningDetailModelTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "WarningRepositoryTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "VarsomApiClientTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
@@ -775,6 +817,8 @@
               "path": "nb.lproj/InfoPlist.strings",
             }, {
               "path": "sv.lproj/InfoPlist.strings",
+            }, {
+              "path": "is.lproj/InfoPlist.strings",
             }, {
               "path": "de.lproj/InfoPlist.strings",
             }, {

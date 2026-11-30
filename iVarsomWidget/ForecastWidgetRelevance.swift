@@ -8,7 +8,7 @@ extension Provider {
         let now = Date.current
         var attributes: [WidgetRelevanceAttribute<SelectRegion>] = []
         for id in FavoritesService.savedFavorites().prefix(5) {
-            guard let region = (RegionOption.aRegions + RegionOption.swedenRegions).first(where: { $0.id == id }),
+            guard let region = RegionOption.regions.first(where: { $0.id == id }),
                   let snapshot = await store.load(regionID: id,
                     language: SharedForecastStore.languageKey(regionID: id, language: VarsomApiClient.currentLang()), now: now)
             else { continue }

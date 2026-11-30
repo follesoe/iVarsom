@@ -17,13 +17,16 @@ struct AvalancheProblemView: View {
                     .accessibilityHidden(true)
                 Expositions(sectors: problem.ValidExpositionsBool)
                     .padding(.trailing, 6)
-                ExposedHeight(exposedHeightFill: problem.ExposedHeightFill)
+                ExposedHeight(exposedHeightFill: problem.ExposedHeightFill,
+                              elevationMeters: problem.ExposedHeight1 > 0 ? problem.ExposedHeight1 : nil)
                     .frame(width: 42, height: 42)
-                ExposedHeightArrow(
+                if problem.ExposedHeightFill != 5 {
+                    ExposedHeightArrow(
                     exposedHeight1: problem.ExposedHeight1,
                     exposedHeight2: problem.ExposedHeight2,
                     exposedHeightFill: problem.ExposedHeightFill,
                     fontSize: 16)
+                }
             }
             .padding(.vertical)
             .frame(maxWidth: .infinity, alignment: .center)

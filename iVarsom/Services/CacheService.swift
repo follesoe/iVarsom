@@ -96,6 +96,7 @@ actor CacheService: CacheServiceProtocol {
         switch country {
         case .norway: return "regions_norway.json"
         case .sweden: return "regions_sweden.json"
+        case .iceland: return "regions_iceland.json"
         }
     }
 

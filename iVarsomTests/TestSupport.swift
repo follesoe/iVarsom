@@ -5,6 +5,27 @@ import Foundation
 
 enum TestFailure: Error { case offline }
 
+@MainActor
+final class StubIcelandClient: IcelandAPIProviding {
+    var regions: Result<[RegionSummary], any Error> = .success([])
+    var detailed: (Int) async throws -> [AvalancheWarningDetailed] = { [Fixtures.warning($0)] }
+    private(set) var requestedLanguages: [VarsomApiClient.Language] = []
+    private(set) var requestedRegionIDs: [Int] = []
+
+    func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary] {
+        requestedLanguages.append(lang)
+        return try regions.get()
+    }
+
+    func loadWarningsDetailed(lang: VarsomApiClient.Language, regionId: Int, from: Date, to: Date) async throws
+        -> [AvalancheWarningDetailed]
+    {
+        requestedLanguages.append(lang)
+        requestedRegionIDs.append(regionId)
+        return try await detailed(regionId)
+    }
+}
+
 enum Fixtures {
     static let date = Date(timeIntervalSince1970: 1_791_504_000)
 
