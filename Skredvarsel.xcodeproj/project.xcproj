@@ -703,7 +703,9 @@
       "kind": "group",
       "path": "iVarsomWidget",
       "children": [
-        { "path": "ExtraLargePortraitWarningWidgetView.swift", "target-membership": [ "SkredvarselWidgetExtension/compile-sources" ] },
+        { "path": "ExtraLargePortraitWarningWidgetView.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources" ] },
+        { "path": "WarningWidgetView.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources", "SkredvarselWatchWidgetExtension/compile-sources" ] },
+        { "path": "WidgetPreviewFixtures.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources", "SkredvarselWatchWidgetExtension/compile-sources" ] },
         {
           "path": "ForecastWidgetRelevance.swift",
           "target-membership": [
@@ -757,6 +759,7 @@
       "path": "iVarsomTests",
       "children": [
         { "path": "ForecastAnswerTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
+        { "path": "WidgetLayoutTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "ForecastColumnsLayoutTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "AdaptiveBrowserStateTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "RegionMapCameraTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
