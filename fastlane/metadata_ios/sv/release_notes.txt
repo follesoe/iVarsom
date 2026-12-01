@@ -1,16 +1,7 @@
-Skredvarsel 6.0 inleder vår sjätte vintersäsong: 2026/27.
+Nytt i 6.1
 
-Nytt
-- Fråga Siri om dina favoritområden, morgondagens prognos eller en tidigare dag, som i går eller i lördags. Med Genvägar kan du hämta prognosen för vilket datum som helst, även från tidigare säsonger.
-- Siri svarar på språket du frågar på och ger en uppläst sammanfattning när du inte ser skärmen.
-- Gjord för iPhone Duo: Du behåller din plats, kartan och prognosen du läser när du fäller ut eller ihop telefonen, och breda skärmar visar prognosen i två kolumner.
-- En ny hög widget med dagens prognos och de kommande dagarna (iOS 27).
-- Välj aktuell prognos eller morgondagens prognos i widgetar och lägg till en kontroll som öppnar en prognos från Kontrollcenter, låsskärmen eller åtgärdsknappen.
-- Apple Watch föreslår prognoser för dina favoritområden på morgonen, och i klockans widgetar kan du välja område och prognosdag.
-
-Förbättrat
-- Widgetar uppdateras när nya prognoser väntas, visar tydligare datum och hämtningstid och säger till när en giltig prognos saknas.
-- VoiceOver läser upp prognostexten och aktiva akuta varningar i widgetar.
-- Mer tillförlitliga svenska kvällsuppdateringar, sparade prognoser när en nedladdning misslyckas och rätt prognosdag när du reser.
-- Smidigare byte av område, platsuppdatering, synkronisering av favoriter, översättning och delning.
-- Tydligare prognoskort och bättre läsbarhet med stor text. Appen ber bara om din plats när du väljer en platsbaserad åtgärd.
+• Island: prognoser, områdeskartor och widgetar för alla fem områden som täcks av Veðurstofa Íslands.
+• Appen finns nu på isländska, med isländsk prognostext.
+• Välj länderna du följer i Inställningar för kortare områdeslistor och mer relevanta kartor och widgetförslag. Dina sparade favoriter och widgetinställningar behålls.
+• Widgetar visar ett tydligt meddelande när en prognos saknas för vald dag, även för svenska områden utanför prognossäsongen.
+• Bättre kartutsnitt när du byter land och tydligare prognosdetaljer på Apple Watch.

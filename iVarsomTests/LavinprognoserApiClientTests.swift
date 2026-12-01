@@ -47,6 +47,28 @@ struct LavinprognoserApiClientTests {
         await #expect(throws: CancellationError.self) { try await client.loadWarningsDetailed(regionId: 100001, daysBefore: 2) }
     }
 
+    @Test("A missing active bulletin is an empty forecast, not a failed request", arguments: [200, 404])
+    func noActiveBulletin(status: Int) async throws {
+        let transport = StubTransport(status: status) { _ in
+            Data(#"{"content":{"forecast":null,"missingForecast":{"title":"Missing forecast"}}}"#.utf8)
+        }
+        let warnings = try await LavinprognoserApiClient(transport: transport)
+            .loadWarningsDetailed(regionId: 100003, daysBefore: 3)
+        #expect(warnings.isEmpty)
+    }
+
+    @Test("A seasonal notice outside the daily window produces an unavailable forecast")
+    func seasonalNoticeIsNotAServiceError() async throws {
+        // Shape of Södra Jämtlandsfjällen's active response on 29 November 2026.
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-11-29T12:00:00Z"))
+        let transport = StubTransport { _ in
+            Data(#"{"content":{"forecast":{"id":17311,"risk":0,"areaId":3,"validFrom":"Thursday 22/10-2026 08:00","validTo":"Tuesday 15/12-2026 18:00","publishedDate":"2026-11-24","location":"Södra Jämtlandsfjällen","assessmentContent":"No rating of avalanche danger level"}}}"#.utf8)
+        }
+        let warnings = try await LavinprognoserApiClient(transport: transport, now: { now })
+            .loadWarningsDetailed(regionId: 100003, daysBefore: 3)
+        #expect(warnings.isEmpty)
+    }
+
     @Test func negativeHistoryDoesNotCreateInvalidRange() async {
         let transport = StubTransport { _ in throw TestFailure.offline }
         let client = LavinprognoserApiClient(transport: transport)

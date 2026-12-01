@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import MapKit
 
 struct RegionGeoData: Sendable {
     let features: [Feature]
@@ -13,6 +14,16 @@ struct RegionGeoData: Sendable {
 
     func polygon(for regionId: Int) -> [[CLLocationCoordinate2D]]? {
         features.first { $0.id == regionId }?.polygons
+    }
+
+    func mapRegion(for regionIDs: Set<Int>) -> MKCoordinateRegion? {
+        let points = features.filter { regionIDs.contains($0.id) }.flatMap(\.polygons).flatMap { $0 }
+        guard let south = points.map(\.latitude).min(), let north = points.map(\.latitude).max(),
+              let west = points.map(\.longitude).min(), let east = points.map(\.longitude).max() else { return nil }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
+            span: MKCoordinateSpan(latitudeDelta: max(1, (north - south) * 1.15),
+                                   longitudeDelta: max(1, (east - west) * 1.15)))
     }
 
     /// Find the A-region containing the coordinate, or the nearest one by polygon edge distance.

@@ -91,7 +91,7 @@ struct RegionDetailView: View {
                             Divider()
                         }
                     }
-                    DataSourceView(source: Country.from(regionId: selectedRegion.Id) == .sweden ? .sweden : .norway)
+                    DataSourceView(countries: [Country.from(regionId: selectedRegion.Id)])
                 }
                 .scenePadding()
             }

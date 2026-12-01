@@ -35,7 +35,8 @@ struct AvalancheProblemView: View {
                     Expositions(sectors: problem.ValidExpositionsBool)
                         .frame(width: 78, height: 78)
                         .speechLocale(textLanguageCode)
-                    ExposedHeight(exposedHeightFill: problem.ExposedHeightFill)
+                    ExposedHeight(exposedHeightFill: problem.ExposedHeightFill,
+                                  elevationMeters: problem.ExposedHeight1 > 0 ? problem.ExposedHeight1 : nil)
                         .frame(width: 54, height: 54)
                         .speechLocale(textLanguageCode)
                     if problem.ExposedHeight1 != 0 || problem.ExposedHeight2 != 0 {

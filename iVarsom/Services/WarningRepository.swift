@@ -3,8 +3,9 @@ import Foundation
 struct RegionCatalog: Sendable {
     let norway: [RegionSummary]
     let sweden: [RegionSummary]
+    var iceland: [RegionSummary] = []
     let isEntirelyFresh: Bool
-    var allRegions: [RegionSummary] { norway + sweden }
+    var allRegions: [RegionSummary] { norway + sweden + iceland }
 }
 
 enum WarningSource: Sendable { case network, cache }
@@ -59,6 +60,7 @@ actor WarningRepository: WarningRepositoryProviding {
     private var regionRequests: [Country: UUID] = [:]
     private let norway: any VarsomAPIProviding
     private let sweden: any LavinprognoserAPIProviding
+    private let iceland: any IcelandAPIProviding
     private let cache: (any CacheServiceProtocol)?
     private let language: @Sendable () -> VarsomApiClient.Language
     private let sharedForecasts: SharedForecastStore?
@@ -71,6 +73,7 @@ actor WarningRepository: WarningRepositoryProviding {
     init(
         norway: any VarsomAPIProviding = VarsomApiClient(),
         sweden: any LavinprognoserAPIProviding = LavinprognoserApiClient(),
+        iceland: any IcelandAPIProviding = IcelandApiClient(),
         cache: (any CacheServiceProtocol)? = CacheService(),
         language: @escaping @Sendable () -> VarsomApiClient.Language = VarsomApiClient.currentLang,
         sharedForecasts: SharedForecastStore? = nil,
@@ -78,6 +81,7 @@ actor WarningRepository: WarningRepositoryProviding {
     ) {
         self.norway = norway
         self.sweden = sweden
+        self.iceland = iceland
         self.cache = cache
         self.language = language
         self.sharedForecasts = sharedForecasts
@@ -88,12 +92,13 @@ actor WarningRepository: WarningRepositoryProviding {
         try Task.checkCancellation()
         async let norwegian = loadRegions(country: .norway)
         async let swedish = loadRegions(country: .sweden)
-        let (n, s) = try await (norwegian, swedish)
+        async let icelandic = loadRegions(country: .iceland)
+        let (n, s, i) = try await (norwegian, swedish, icelandic)
         try Task.checkCancellation()
-        guard n.regions != nil || s.regions != nil else { throw RepositoryError.unavailable }
+        guard n.regions != nil || s.regions != nil || i.regions != nil else { throw RepositoryError.unavailable }
         return RegionCatalog(
-            norway: n.regions ?? [], sweden: s.regions ?? [],
-            isEntirelyFresh: n.fresh && s.fresh)
+            norway: n.regions ?? [], sweden: s.regions ?? [], iceland: i.regions ?? [],
+            isEntirelyFresh: n.fresh && s.fresh && i.fresh)
     }
 
     private func loadRegions(country: Country) async throws -> (regions: [RegionSummary]?, fresh: Bool) {
@@ -104,6 +109,7 @@ actor WarningRepository: WarningRepositoryProviding {
             switch country {
             case .norway: regions = try await norway.loadRegions(lang: language()).filter { $0.TypeName == "A" }
             case .sweden: regions = try await sweden.loadRegions(lang: language())
+            case .iceland: regions = try await iceland.loadRegions(lang: language())
             }
             try Task.checkCancellation()
             if regionRequests[country] == requestID { await cache?.saveRegions(regions, country: country) }
@@ -134,6 +140,9 @@ actor WarningRepository: WarningRepositoryProviding {
             case .sweden:
                 warnings = try await sweden.loadWarningsDetailed(
                     lang: requestLanguage, regionId: request.regionID, daysBefore: request.historyDays)
+            case .iceland:
+                warnings = try await iceland.loadWarningsDetailed(
+                    lang: requestLanguage, regionId: request.regionID, from: request.from, to: request.to)
             }
             try Task.checkCancellation()
             if cachePolicy == .fallback, warningRequests[request.regionID] == requestID {
@@ -170,6 +179,9 @@ actor WarningRepository: WarningRepositoryProviding {
         case .sweden:
             warnings = try await sweden.loadWarnings(
                 lang: language(), regionId: request.regionID, daysBefore: max(1, request.historyDays))
+        case .iceland:
+            warnings = try await iceland.loadWarningsDetailed(
+                lang: language(), regionId: request.regionID, from: request.from, to: request.to).map(\.summary)
         }
         try Task.checkCancellation()
         return warnings.sorted { $0.ValidFrom < $1.ValidFrom }
@@ -184,6 +196,8 @@ actor WarningRepository: WarningRepositoryProviding {
             warnings = try await norway.loadWarningsDetailed(lang: language(), regionId: regionID, from: date, to: date)
         case .sweden:
             warnings = [try await sweden.loadWarningDetailed(lang: language(), regionId: regionID, date: date)]
+        case .iceland:
+            warnings = try await iceland.loadWarningsDetailed(lang: language(), regionId: regionID, from: date, to: date)
         }
         try Task.checkCancellation()
         return warnings.map(\.summary).sorted { $0.ValidFrom < $1.ValidFrom }

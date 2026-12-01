@@ -29,7 +29,7 @@ struct RegionConfigOptionAppEntity: AppEntity {
         }
 
         func entities(matching string: String) async throws -> [RegionConfigOptionAppEntity] {
-            Self.matching(string, in: RegionOption.allOptions).map(RegionConfigOptionAppEntity.init)
+            Self.matching(string, in: RegionOption.options(in: CountryPreferences.savedCountries())).map(RegionConfigOptionAppEntity.init)
         }
 
         static func matching(_ string: String, in options: [RegionOption]) -> [RegionOption] {
@@ -56,8 +56,7 @@ struct RegionConfigOptionAppEntity: AppEntity {
     @MainActor
     static func allRegions() async -> [RegionConfigOptionAppEntity] {
         let authorized = (try? await LocationManager().checkWidgetAuthorization()) ?? false
-        let options = authorized ?
-            RegionOption.allOptions : RegionOption.aRegions + RegionOption.swedenRegions
+        let options = RegionOption.options(in: CountryPreferences.savedCountries(), includeLocation: authorized)
 
         return favoritesFirst(options).map { region in
             let option = RegionConfigOptionAppEntity(

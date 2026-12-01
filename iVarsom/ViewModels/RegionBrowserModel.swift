@@ -12,6 +12,7 @@ final class RegionBrowserModel {
     let detail: WarningDetailModel
     let location: RegionLocationModel
     let favorites: FavoritesService
+    let countryPreferences: CountryPreferences
     private let repository: any WarningRepositoryProviding
     private let now: () -> Date
     @ObservationIgnored private var requestID = UUID()
@@ -22,10 +23,12 @@ final class RegionBrowserModel {
         repository: any WarningRepositoryProviding = WarningRepository.live(),
         locationManager: any LocationProviding = LocationManager(),
         favorites: FavoritesService = FavoritesService(),
+        countryPreferences: CountryPreferences = .shared,
         now: @escaping () -> Date = { Date.current }
     ) {
         self.repository = repository
         self.favorites = favorites
+        self.countryPreferences = countryPreferences
         self.now = now
         detail = WarningDetailModel(repository: repository, now: now)
         location = RegionLocationModel(manager: locationManager, repository: repository, now: now)
@@ -33,7 +36,23 @@ final class RegionBrowserModel {
 
     var regions: [RegionSummary] { state.value?.norway ?? [] }
     var swedenRegions: [RegionSummary] { state.value?.sweden ?? [] }
-    var allRegions: [RegionSummary] { regions + swedenRegions }
+    var icelandRegions: [RegionSummary] { state.value?.iceland ?? [] }
+    var allRegions: [RegionSummary] { state.value?.allRegions ?? [] }
+    var visibleRegions: [RegionSummary] {
+        allRegions.filter { countryPreferences.selected.contains(Country.from(regionId: $0.id)) }
+    }
+    var visibleCountries: [Country] {
+        let native = Country.allCases.first { $0.languageCode == Locale.current.language.languageCode?.identifier }
+        return Country.allCases.filter(countryPreferences.selected.contains)
+            .sorted { $0 == native && $1 != native }
+    }
+    var attributionCountries: [Country] {
+        let localCountry = location.region.map { Country.from(regionId: $0.id) }
+        return Country.allCases.filter { countryPreferences.selected.contains($0) || $0 == localCountry }
+    }
+    func filteredRegions(in country: Country) -> [RegionSummary] {
+        visibleRegions.filter { Country.from(regionId: $0.id) == country && matchesSearch($0) }
+    }
     var selectedRegion: RegionSummary? {
         selectedRegionID.flatMap(region)
     }
@@ -43,15 +62,15 @@ final class RegionBrowserModel {
         if let region = location.region, region.id == id { return region }
         // A deep link can open before (or without) a successful catalog download.
         // Resolve metadata afresh so the live catalog takes over when it arrives.
-        guard let option = (RegionOption.aRegions + RegionOption.swedenRegions).first(where: { $0.id == id }) else { return nil }
+        guard let option = RegionOption.regions.first(where: { $0.id == id }) else { return nil }
         return RegionSummary(Id: id, Name: option.name, TypeName: "A", AvalancheWarningList: [])
     }
-    var filteredRegions: [RegionSummary] { regions.filter(matchesSearch) }
-    var filteredSwedenRegions: [RegionSummary] { swedenRegions.filter(matchesSearch) }
+    var filteredRegions: [RegionSummary] { filteredRegions(in: .norway) }
+    var filteredSwedenRegions: [RegionSummary] { filteredRegions(in: .sweden) }
     var favoriteRegions: [RegionSummary] {
         let usesLocalRegion = favorites.ids.contains(RegionOption.currentPositionOption.id)
-        var result = (filteredRegions + filteredSwedenRegions).filter {
-            favorites.ids.contains($0.id) && !(usesLocalRegion && $0.id == location.region?.id)
+        var result = visibleRegions.filter {
+            matchesSearch($0) && favorites.ids.contains($0.id) && !(usesLocalRegion && $0.id == location.region?.id)
         }
         if usesLocalRegion, let localRegion = location.region, matchesSearch(localRegion) {
             result.insert(localRegion, at: 0)

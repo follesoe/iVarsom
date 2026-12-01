@@ -112,13 +112,9 @@ struct RegionDetail: View {
                     }
                     .frame(maxWidth: 600)
                 }
-                if Country.from(regionId: selectedWarning.RegionId) == .sweden {
-                    Link("Read complete warning on lavinprognoser.se.", destination: selectedWarning.VarsomUrl)
-                        .padding()
-                } else {
-                    Link("Read complete warning on Varsom.no.", destination: selectedWarning.VarsomUrl)
-                        .padding()
-                }
+                Link(Country.from(regionId: selectedWarning.RegionId).forecastLinkTitle,
+                     destination: selectedWarning.VarsomUrl)
+                    .padding()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -40,13 +40,26 @@ struct RegionOption: Codable, Identifiable {
         RegionOption(id: 100009, name: "Södra Lapplandsfjällen")
     ]
 
+    public static let icelandRegions = [
+        RegionOption(id: 200004, name: "Suðvesturhornið"),
+        RegionOption(id: 200001, name: "Vestfirðir, norðanverðir"),
+        RegionOption(id: 200002, name: "Tröllaskagi, utanverður"),
+        RegionOption(id: 200005, name: "Eyjafjörður, innanverður"),
+        RegionOption(id: 200003, name: "Austfirðir")
+    ]
+
     public static func getName(id: Int, def: String) -> String {
-        return aRegions.first(where: { $0.id == id })?.name
-            ?? swedenRegions.first(where: { $0.id == id })?.name
-            ?? def
+        regions.first(where: { $0.id == id })?.name ?? def
     }
 
-    public static let allOptions = [currentPositionOption] + aRegions + swedenRegions
+    public static let regions = aRegions + swedenRegions + icelandRegions
+
+    static func options(in countries: Set<Country>, includeLocation: Bool = true) -> [RegionOption] {
+        (includeLocation ? [currentPositionOption] : [])
+            + regions.filter { countries.contains(Country.from(regionId: $0.id)) }
+    }
+
+    public static let allOptions = [currentPositionOption] + regions
     public static let currentPositionOption = RegionOption(id: 1, name: String(localized: "Current position"))
     public static let defaultOption = RegionOption(id: 3022, name: "Trollheimen")
 }

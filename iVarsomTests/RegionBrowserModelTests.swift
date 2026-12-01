@@ -10,14 +10,15 @@ struct RegionBrowserModelTests {
     private let directory = TemporaryDirectory()
     private let norway = StubNorwayClient()
     private let sweden = StubSwedenClient()
+    private let iceland = StubIcelandClient()
     private let location = StubLocation()
 
     private func model(now: @escaping () -> Date = { Fixtures.date }) -> RegionBrowserModel {
         RegionBrowserModel(
             repository: WarningRepository(
-                norway: norway, sweden: sweden,
+                norway: norway, sweden: sweden, iceland: iceland,
                 cache: CacheService(directory: directory.url)),
-            locationManager: location, favorites: preferences.favorites(), now: now)
+            locationManager: location, favorites: preferences.favorites(), countryPreferences: CountryPreferences(defaults: preferences.defaults), now: now)
     }
 
     @Test("The detail column and the map's forecast sheet share one favorite toggle")
@@ -87,6 +88,7 @@ struct RegionBrowserModelTests {
     func offlineNavigation() async {
         norway.regions = .failure(TestFailure.offline)
         sweden.regions = .failure(TestFailure.offline)
+        iceland.regions = .failure(TestFailure.offline)
         let vm = model()
         await vm.loadRegions()
         await vm.selectRegion(id: 3003)
@@ -110,6 +112,7 @@ struct RegionBrowserModelTests {
 
     @Test func swedenFailureDoesNotDiscardNorway() async {
         sweden.regions = .failure(TestFailure.offline)
+        iceland.regions = .failure(TestFailure.offline)
         let vm = model()
         await vm.loadRegions()
         #expect(vm.state.phase == .loaded)
@@ -137,6 +140,7 @@ struct RegionBrowserModelTests {
         await cache.saveRegions([Fixtures.region(100001)], country: .sweden)
         norway.regions = .failure(TestFailure.offline)
         sweden.regions = .failure(TestFailure.offline)
+        iceland.regions = .failure(TestFailure.offline)
         let vm = model()
         await vm.loadRegions()
         #expect(vm.state.phase == .loaded)
@@ -146,6 +150,7 @@ struct RegionBrowserModelTests {
     @Test func failuresWithoutCacheAreReported() async {
         norway.regions = .failure(TestFailure.offline)
         sweden.regions = .failure(TestFailure.offline)
+        iceland.regions = .failure(TestFailure.offline)
         let vm = model()
         await vm.loadRegions()
         #expect(vm.state.phase == .failed)

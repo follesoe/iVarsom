@@ -1,14 +1,20 @@
-Se skredfaren i Norge og Sverige med et blikk – på Hjem-skjermen, låseskjermen og Apple Watch.
+Se skredfaren i Norge, Sverige og Island med et blikk – på Hjem-skjermen, låseskjermen og Apple Watch.
 
-Appen viser det daglige skredvarselet fra Snøskredvarslingen (varsom.no) og Naturvårdsverket (lavinprognoser.se) for alle varslingsregioner, eller for regionen du er i.
+Les regionale skredvarsler fra Snøskredvarslingen (varsom.no), Naturvårdsverket i Sverige (lavinprognoser.se) og Islands meteorologiske institutt, Veðurstofa Íslands (gottvedur.is). Alle de fem varslingsregionene på Island er med.
 
 • Widgeter for Hjem-skjermen og låseskjermen med dagens eller morgendagens faregrad
 • App og komplikasjoner for Apple Watch
-• Kart over alle regioner, farget etter faregrad
-• Hele varselet med skredproblemer, utsatte himmelretninger og høyder
-• Tidligere og kommende dager, nødvarsler og lagrede varsler når du er uten nett
-• Spør Siri om favorittene dine eller en region, også tidligere dager, og bruk varslene i Snarveier
-• Maskinoversettelse av varselteksten til ditt språk
-• Laget for iPhone, iPad og iPhone Duo, med full støtte for VoiceOver
+• Velg hvilke land som vises i regionlister, kart og widgetforslag
+• Utforsk et kart over regionene, farget etter faregrad
+• Les hele varselet med skredproblemer, utsatte himmelretninger og høyder
+• Se tidligere og kommende varsler når de er tilgjengelige fra varslingstjenesten
+• Se nødvarsler og tidligere nedlastede varsler når du er uten nett
+• Spør Siri om en region eller favorittene dine, og bruk varslene i Snarveier
+• Oversett varseltekst mellom støttede språk
+• Åtte språk i appen, inkludert islandsk
+
+Laget for iPhone, iPad og iPhone Duo, med støtte for VoiceOver. På Apple Watch velger du land separat.
+
+Tilgangen på varsler varierer med region og sesong. Varslene fra Island finnes på islandsk og engelsk; historiske varseldetaljer er ikke tilgjengelige for Island.
 
 Les alltid hele varselet og gjør dine egne vurderinger i skredterreng.

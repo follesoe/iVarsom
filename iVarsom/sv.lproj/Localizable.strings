@@ -206,8 +206,8 @@
 "Open local forecast" = "Öppna lokal prognos";
 "Open the full bulletin for a region or your current position." = "Öppna prognosen för ett område eller din plats.";
 "Open a selected region, or use your current position." = "Öppna ett valt område eller använd din plats.";
-"Get a published avalanche forecast for Norway or Sweden." = "Hämta en publicerad lavinprognos för Norge eller Sverige.";
-"Current or tomorrow's published forecast for Norway and Sweden." = "Aktuell eller morgondagens publicerade prognos för Norge och Sverige.";
+"Get a published avalanche forecast for Norway or Sweden." = "Hämta en publicerad lavinprognos för Norge, Sverige eller Island.";
+"Current or tomorrow's published forecast for Norway and Sweden." = "Aktuell eller morgondagens publicerade prognos för Norge, Sverige och Island.";
 "The avalanche danger level in %@ for %@ is %@." = "Lavinfaran i %@ för %@ är %@.";
 
 /* Shortcuts parameter summaries */
@@ -253,7 +253,7 @@
 "last Saturday" = "i lördags";
 "last Sunday" = "i söndags";
 "Get Avalanche Forecast for Date" = "Hämta lavinprognos för datum";
-"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Hämta lavinprognosen som publicerades för en dag i Norge eller Sverige, även från tidigare säsonger.";
+"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Hämta den publicerade lavinprognosen för ett datum. Tillgång till äldre prognoser beror på leverantören.";
 "Date" = "Datum";
 "Get avalanche forecast for ${region} on ${date}" = "Hämta lavinprognos för ${region} den ${date}";
 "Which day?" = "Vilken dag?";
@@ -273,3 +273,14 @@
 "Region Id" = "Områdes-ID";
 "Region unavailable" = "Området är inte tillgängligt";
 "No selected region" = "Inget område valt";
+
+/* Countries, settings and Iceland */
+"Iceland" = "Island";
+"Settings" = "Inställningar";
+"Countries" = "Länder";
+"All elevations" = "Alla höjder";
+"Data from the Icelandic Meteorological Office." = "Data från Islands meteorologiska institut.";
+"Read the full forecast on vedur.is." = "Läs hela prognosen på vedur.is";
+"Downloaded: %@" = "Hämtad: %@";
+"Choose the countries shown in region lists, maps and widget choices. Keep at least one selected. Saved widgets, shortcuts and favorites are kept. Current location works across all supported countries." = "Välj vilka länder som visas i områdeslistor, kartor och widgetval. Minst ett land måste vara valt. Sparade widgetar, genvägar och favoriter behålls. Aktuell plats fungerar i alla länder som stöds.";
+"Search regions" = "Sök områden";

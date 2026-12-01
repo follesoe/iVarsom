@@ -43,7 +43,7 @@ actor ForecastService {
 
     func load(regionID: Int, forceRefresh: Bool = false) async throws -> LoadedForecast {
         try Task.checkCancellation()
-        guard (RegionOption.aRegions + RegionOption.swedenRegions).contains(where: { $0.id == regionID }) else {
+        guard RegionOption.regions.contains(where: { $0.id == regionID }) else {
             throw ForecastError.invalidRegion
         }
         let started = now()
@@ -76,7 +76,7 @@ enum ForecastRegionResolver {
     @MainActor
     static func resolve(_ regionID: Int, requestPermission: Bool = false) async throws -> Int {
         guard regionID == RegionOption.currentPositionOption.id else {
-            guard (RegionOption.aRegions + RegionOption.swedenRegions).contains(where: { $0.id == regionID }) else {
+            guard RegionOption.regions.contains(where: { $0.id == regionID }) else {
                 throw ForecastError.invalidRegion
             }
             return regionID
