@@ -46,6 +46,17 @@ final class RegionBrowserModel {
         return Country.allCases.filter(countryPreferences.selected.contains)
             .sorted { $0 == native && $1 != native }
     }
+    var siriExampleRegion: String {
+        // The local favorite can be in a hidden country, outside Siri's named choices.
+        if let favorite = favoriteRegions.first(where: { countryPreferences.selected.contains(Country.from(regionId: $0.id)) }) {
+            return favorite.Name
+        }
+        switch visibleCountries.first {
+        case .iceland: return "Tröllaskagi"
+        case .sweden: return "Abisko"
+        case .norway, nil: return "Lyngen"
+        }
+    }
     var attributionCountries: [Country] {
         let localCountry = location.region.map { Country.from(regionId: $0.id) }
         return Country.allCases.filter { countryPreferences.selected.contains($0) || $0 == localCountry }

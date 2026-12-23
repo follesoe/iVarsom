@@ -1,7 +1,7 @@
-/* Bundle name */
 "CFBundleName" = "Avvisi valanghe";
-
 "CFBundleDisplayName" = "Avvisi valanghe";
+"SIRI_ALTERNATE_NAME_1" = "Skredvarsel";
+"SIRI_ALTERNATE_NAME_2" = "Avalanche Forecast";
 
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "L’app usa la tua posizione per mostrare il bollettino valanghe della regione in cui ti trovi.";
 

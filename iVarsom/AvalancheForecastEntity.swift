@@ -7,13 +7,41 @@ struct AvalancheForecastEntity: AppEntity {
     let id: String
     private let regionID: Int
 
-    @Property(title: "Region") var region: String
-    @Property(title: "Forecast date") var forecastDate: Date
-    @Property(title: "Danger level") var dangerLevel: Int?
-    @Property(title: "Summary") var summary: String
-    @Property(title: "Valid until") var validUntil: Date
-    @Property(title: "Downloaded") var downloadedAt: Date
-    @Property(title: "Saved forecast") var isCached: Bool
+    @Property(title: "Region",
+              description: "The official name of the region covered by the avalanche forecast.")
+    var region: String
+
+    @Property(title: "Forecast date",
+              description: "The local calendar day the bulletin describes in the forecast region.")
+    var forecastDate: Date
+
+    @Property(title: "Danger level",
+              description: "Avalanche danger from 1 (low) to 5 (very high). A missing rating means the danger is unknown.")
+    var dangerLevel: Int?
+
+    @Property(title: "Summary",
+              description: "The forecast provider’s summary of avalanche conditions and advice for this region.")
+    var summary: String
+
+    @Property(title: "Valid until",
+              description: "The date and time the provider gives for the end of the bulletin’s validity.")
+    var validUntil: Date
+
+    @Property(title: "Downloaded",
+              description: "When the app retrieved this forecast. The provider may have published it earlier.")
+    var downloadedAt: Date
+
+    @Property(title: "Saved forecast",
+              description: "True when the app reports a saved copy. Include the download time when reading it aloud.")
+    var isCached: Bool
+
+    @Property(title: "Emergency warning",
+              description: "The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger.")
+    var emergencyWarning: String?
+
+    @Property(title: "Forecast source",
+              description: "Link to the official regional forecast. In Iceland this opens the latest bulletin.")
+    var source: URL
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(region)", subtitle: "\(ForecastSelection.dateText(forecastDate, regionID: regionID, style: .init(date: .abbreviated, time: .omitted)))")
@@ -33,6 +61,8 @@ struct AvalancheForecastEntity: AppEntity {
         validUntil = warning.ValidTo
         downloadedAt = snapshot.downloadedAt
         self.isCached = isCached
+        emergencyWarning = warning.hasActiveEmergencyWarning ? warning.EmergencyWarning : nil
+        source = warning.VarsomUrl
     }
 
     static func dayFormat(regionID: Int) -> Date.ISO8601FormatStyle {
@@ -83,8 +113,12 @@ struct AvalancheForecastEntity: AppEntity {
                 let midnight = try? AvalancheForecastEntity.dayFormat(regionID: regionID).parse(String(parts[3]))
             else { return nil }
             let key = String(parts[1])
-            // Language keys end in the provider language: 1 is the native bulletin.
-            let language: VarsomApiClient.Language = key.hasSuffix("-1") ? .norwegian : .english
+            // The Icelandic feed uses language codes. Norway and Sweden use 1 for native text.
+            let language: VarsomApiClient.Language = switch key {
+            case "iceland-is": .icelandic
+            case "norway-1", "sweden-1": .norwegian
+            default: .english
+            }
             let day = midnight.addingTimeInterval(12 * 3600)
             let now = now()
             guard let warnings = try? await archive(language).loadWarnings(on: day, regionID: regionID),

@@ -146,3 +146,31 @@
 "Downloaded: %@" = "Sótt: %@";
 "Choose the countries shown in region lists, maps and widget choices. Keep at least one selected. Saved widgets, shortcuts and favorites are kept. Current location works across all supported countries." = "Veldu löndin sem birtast í svæðalistum, á kortum og í valkostum græja. Að minnsta kosti eitt land verður að vera valið. Vistaðar græjur, flýtileiðir og eftirlæti haldast. Núverandi staðsetning virkar í öllum studdum löndum.";
 "Search regions" = "Leita að spásvæðum";
+
+/* Siri discovery and forecast actions */
+"Read local forecast" = "Lestu spána fyrir mitt svæði";
+"Favorites tomorrow" = "Spár morgundagsins fyrir eftirlætissvæði";
+"My location" = "Staðsetningin mín";
+"Here" = "Hér";
+"Siri & Shortcuts" = "Siri og flýtileiðir";
+"Try saying" = "Prófaðu að segja";
+"For a shorter voice command, save a forecast for your region in Shortcuts and give it a name you can say to Siri." = "Þú getur stytt raddskipunina með því að vista spá fyrir svæðið þitt í Flýtileiðum og gefa henni nafn sem þú getur sagt við Siri.";
+"The official forecast area requested, such as Lyngen, or the current position if explicitly requested." = "Spásvæðið sem beðið er um, til dæmis Tröllaskagi, eða núverandi staðsetning ef sérstaklega er beðið um hana.";
+"Use current for the active bulletin, or tomorrow for the next calendar day in the region." = "Veldu gildandi spá eða spá fyrir morgundaginn miðað við staðartíma á svæðinu.";
+"The requested calendar day in the forecast region, including past seasons." = "Dagurinn sem beðið er um miðað við staðartíma á spásvæðinu, einnig á fyrri vetrum.";
+"An earlier weekday relative to the region. Leave empty when an explicit date is available." = "Fyrri vikudagur miðað við staðartíma á svæðinu. Skildu reitinn eftir auðan ef dagsetning er tilgreind.";
+"Your location is outside the forecast areas. Choose a region by name." = "Þú ert utan spásvæða. Veldu svæði með því að nefna það.";
+"Forecast source" = "Heimild spár";
+"Allow location access in the app first, or ask for a region by name." = "Veittu appinu fyrst aðgang að staðsetningu eða nefndu spásvæði.";
+
+/* Siri descriptions for forecast and region properties */
+"The official name of the region covered by the avalanche forecast." = "Opinbert heiti svæðisins sem snjóflóðaspáin nær til.";
+"The local calendar day the bulletin describes in the forecast region." = "Dagurinn sem spáin fjallar um miðað við staðartíma á spásvæðinu.";
+"Avalanche danger from 1 (low) to 5 (very high). A missing rating means the danger is unknown." = "Snjóflóðahætta frá 1 (lítil hætta) til 5 (mjög mikil hætta). Ef hættustig vantar er hættan óþekkt.";
+"The forecast provider’s summary of avalanche conditions and advice for this region." = "Samantekt spáþjónustunnar um snjóflóðaaðstæður og ráðleggingar fyrir svæðið.";
+"The date and time the provider gives for the end of the bulletin’s validity." = "Dagsetning og tími þegar spáin rennur út samkvæmt spáþjónustunni.";
+"When the app retrieved this forecast. The provider may have published it earlier." = "Hvenær appið sótti spána. Spáþjónustan gæti hafa birt hana fyrr.";
+"True when the app reports a saved copy. Include the download time when reading it aloud." = "Satt þegar appið gefur til kynna að spáin sé vistað afrit. Við upplestur skal taka fram hvenær spáin var sótt.";
+"The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger." = "Neyðarviðvörun spáþjónustunnar, hafi hún verið gefin út. Snjóflóðahætta getur verið til staðar þótt engin neyðarviðvörun hafi verið gefin út.";
+"Link to the official regional forecast. In Iceland this opens the latest bulletin." = "Tengill á opinbera snjóflóðaspá fyrir svæðið. Á Íslandi opnast nýjasta spáin.";
+"The numeric identifier for a forecast region or the current location option." = "Tölulegt auðkenni spásvæðis eða valkostsins fyrir núverandi staðsetningu.";

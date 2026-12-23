@@ -1,7 +1,7 @@
-/* Bundle name */
 "CFBundleName" = "Skredvarsel";
-
 "CFBundleDisplayName" = "Skredvarsel";
+"SIRI_ALTERNATE_NAME_1" = "Avalanche Forecast";
+"SIRI_ALTERNATE_NAME_2" = "Avalanche Warnings";
 
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Appen bruker posisjonen din til å vise skredvarselet for regionen du er i.";
 

@@ -173,6 +173,19 @@ struct IcelandTests {
         #expect(data.findNearestRegion(at: Location2D(latitude: 66.15, longitude: -18.9))?.id == 200002)
     }
 
+    @MainActor @Test func savedShortcutKeepsIcelandicBulletinLanguage() async throws {
+        let iceland = StubIcelandClient()
+        let directory = TemporaryDirectory()
+        let query = AvalancheForecastEntity.Query(store: SharedForecastStore(directory: directory.url),
+                                                  now: { Fixtures.date }) { language in
+            WarningRepository(iceland: iceland, cache: nil, language: { language })
+        }
+        let day = AvalancheForecastEntity.dayFormat(regionID: 200002).format(Fixtures.date)
+        let id = "200002|iceland-is|200002|\(day)"
+        #expect(try await query.entities(for: [id]).map(\.id) == [id])
+        #expect(iceland.requestedLanguages == [.icelandic])
+    }
+
     @MainActor @Test func repositoryRoutesIcelandAndKeepsOtherCountriesWhenItFails() async throws {
         let norway = StubNorwayClient(), sweden = StubSwedenClient(), iceland = StubIcelandClient()
         iceland.regions = .success([Fixtures.region(200002)])

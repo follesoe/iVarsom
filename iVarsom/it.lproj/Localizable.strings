@@ -284,3 +284,31 @@
 "Downloaded: %@" = "Scaricato: %@";
 "Choose the countries shown in region lists, maps and widget choices. Keep at least one selected. Saved widgets, shortcuts and favorites are kept. Current location works across all supported countries." = "Scegli i paesi da mostrare negli elenchi delle regioni, nelle mappe e nelle opzioni dei widget. Seleziona almeno un paese. I widget, i comandi rapidi e i preferiti salvati vengono mantenuti. La posizione attuale funziona in tutti i paesi supportati.";
 "Search regions" = "Cerca regioni";
+
+/* Siri discovery and forecast actions */
+"Read local forecast" = "Leggi il bollettino locale";
+"Favorites tomorrow" = "Preferiti di domani";
+"My location" = "La mia posizione";
+"Here" = "Qui";
+"Siri & Shortcuts" = "Siri e Comandi Rapidi";
+"Try saying" = "Prova a dire";
+"For a shorter voice command, save a forecast for your region in Shortcuts and give it a name you can say to Siri." = "Per un comando vocale più breve, salva il bollettino della tua regione in Comandi Rapidi e dagli un nome da dire a Siri.";
+"The official forecast area requested, such as Lyngen, or the current position if explicitly requested." = "L’area del bollettino richiesta, come Lyngen, o la posizione attuale se richiesta esplicitamente.";
+"Use current for the active bulletin, or tomorrow for the next calendar day in the region." = "Scegli il bollettino in vigore o quello di domani in base alla data locale della regione.";
+"The requested calendar day in the forecast region, including past seasons." = "La data richiesta nella regione, anche per le stagioni passate.";
+"An earlier weekday relative to the region. Leave empty when an explicit date is available." = "Un giorno precedente nella regione. Lascia vuoto se la data è specificata.";
+"Your location is outside the forecast areas. Choose a region by name." = "Sei fuori dalle aree di previsione. Indica il nome di una regione.";
+"Forecast source" = "Fonte del bollettino";
+"Allow location access in the app first, or ask for a region by name." = "Consenti prima l’accesso alla posizione nell’app o indica il nome di una regione.";
+
+/* Siri descriptions for forecast and region properties */
+"The official name of the region covered by the avalanche forecast." = "Il nome ufficiale della zona a cui si riferisce il bollettino valanghe.";
+"The local calendar day the bulletin describes in the forecast region." = "Il giorno a cui si riferisce il bollettino secondo la data locale della zona di previsione.";
+"Avalanche danger from 1 (low) to 5 (very high). A missing rating means the danger is unknown." = "Pericolo valanghe da 1 (debole) a 5 (molto forte). Se manca il grado, il pericolo è sconosciuto.";
+"The forecast provider’s summary of avalanche conditions and advice for this region." = "La sintesi delle condizioni valanghive e dei consigli del servizio di previsione per questa zona.";
+"The date and time the provider gives for the end of the bulletin’s validity." = "La data e l’ora di fine validità del bollettino indicate dal servizio di previsione.";
+"When the app retrieved this forecast. The provider may have published it earlier." = "Quando l’app ha scaricato il bollettino. Il servizio di previsione potrebbe averlo pubblicato prima.";
+"True when the app reports a saved copy. Include the download time when reading it aloud." = "Vero quando l’app indica che si tratta di una copia salvata. Durante la lettura ad alta voce, indica la data e l’ora del download.";
+"The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger." = "L’eventuale messaggio di emergenza del servizio di previsione. La sua assenza non esclude il pericolo di valanghe.";
+"Link to the official regional forecast. In Iceland this opens the latest bulletin." = "Link al bollettino valanghe ufficiale della zona. Per l’Islanda si apre il bollettino più recente.";
+"The numeric identifier for a forecast region or the current location option." = "L’identificativo numerico di una zona di previsione o dell’opzione per la posizione attuale.";

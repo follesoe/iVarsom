@@ -30,11 +30,16 @@ struct CountryPreferencesTests {
         #expect(options.count == 5)
         #expect(options.allSatisfy { Country.from(regionId: $0.id) == .iceland })
         #expect(RegionOption.options(in: [.iceland]).first?.id == 1)
-        let query = RegionConfigOptionAppEntity.RegionConfigOptionAppEntityQuery()
+        let query = RegionConfigOptionAppEntity.RegionConfigOptionAppEntityQuery(countries: { [.iceland] })
+        let choices = try await query.allEntities()
+        #expect(choices.map(\.id) == RegionOption.options(in: [.iceland]).map { String($0.id) })
         let restored = try await query.entities(for: ["3022", "100001", "200002", "1"])
         #expect(restored.map(\.id) == ["3022", "100001", "200002", "1"])
-        #expect(RegionConfigOptionAppEntity.RegionConfigOptionAppEntityQuery.matching("trollaskagi", in: options).map(\.id) == [200002])
-        #expect(RegionConfigOptionAppEntity.RegionConfigOptionAppEntityQuery.matching("Trollheimen", in: options).isEmpty)
+        for name in ["Tröllaskagi", "trollaskagi", "Trollaskagi utanverdur"] {
+            #expect(try await query.entities(matching: name).map(\.id) == ["200002"])
+        }
+        #expect(try await query.entities(matching: "Trollheimen").isEmpty)
+        #expect(try await query.entities(matching: "Abisko").isEmpty)
     }
 
     @Test func hidingCountryFiltersBrowsingAndKeepsFavoritesAndDeepLinks() async {
@@ -52,6 +57,7 @@ struct CountryPreferencesTests {
         preferences.set(.sweden, enabled: false)
         #expect(browser.visibleRegions.map(\.id) == [200002])
         #expect(browser.favoriteRegions.map(\.id) == [200002])
+        #expect(browser.siriExampleRegion == "Tröllaskagi, utanverður")
         #expect(favorites.ids == [3003, 200002])
         await browser.selectRegion(id: 3003)
         #expect(browser.selectedRegion?.id == 3003)
@@ -85,6 +91,8 @@ struct CountryPreferencesTests {
         #expect(browser.favoriteRegions.map(\.id) == [200002])
         #expect(browser.attributionCountries.contains(.iceland))
         #expect(!browser.visibleRegions.contains { $0.id == 200002 })
+        preferences.set(.norway, enabled: false)
+        #expect(browser.siriExampleRegion == "Abisko")
     }
 
     @Test func icelandicLocalizationIsBundledForAppAndIntents() throws {

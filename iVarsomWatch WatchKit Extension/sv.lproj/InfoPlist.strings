@@ -1,2 +1,7 @@
+"CFBundleName" = "Lavinvarning";
+"CFBundleDisplayName" = "Lavinvarning";
+"SIRI_ALTERNATE_NAME_1" = "Skredvarsel";
+"SIRI_ALTERNATE_NAME_2" = "Lavinprognoser";
+
 "NSLocationWhenInUseUsageDescription" = "Appen använder din plats för att visa lavinprognosen för området där du befinner dig.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Appen använder din plats för att visa lavinprognosen för området där du befinner dig.";

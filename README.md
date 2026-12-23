@@ -67,21 +67,20 @@ The app is also a learning exercise for myself to learn how to build and distrib
 
 ## Siri Shortcuts
 
-You can ask Siri for avalanche warnings using voice commands. The app supports both English and Norwegian phrases:
+In version 6.1, tap the waveform button on the Regions screen for examples in your app language. Use the app name shown in Shortcuts. The English name is **Avalanche Forecast** and the Swedish name is **Lavinvarning**. Older installations may show **Avalanche Warnings** or **Lavinprognoser**.
 
-**English:**
-- "Get avalanche warning in Skredvarsel"
-- "Avalanche warning from Skredvarsel"
-- "Get avalanche warning for Ofoten in Skredvarsel"
-- "What is the avalanche danger in Tromsø with Skredvarsel"
+| Language | Try saying |
+| --- | --- |
+| English | “Check Ofoten in Avalanche Forecast” |
+| English | “Check Trollaskagi in Avalanche Forecast” |
+| English | “Read my local forecast in Avalanche Forecast” |
+| English | “Get tomorrow's forecast for my favorites in Avalanche Forecast” |
+| Norwegian | “Hva er skredfaren i Tromsø med Skredvarsel” |
+| Swedish | “Hämta lavinvarning i Lavinvarning” |
 
-**Norwegian:**
-- "Hent varsel i Skredvarsel"
-- "Varsel fra Skredvarsel"
-- "Hent varsel for Ofoten i Skredvarsel"
-- "Hva er skredfaren i Tromsø med Skredvarsel"
+To hear your local forecast hands-free, first allow location access in the app. Outside the forecast areas, ask for a named region. To use a shorter command, create a personal shortcut in Shortcuts, add **Get Avalanche Forecast**, select a region and name the shortcut **Mountain report**. Then try “Siri, Mountain report.”
 
-Siri will speak the danger level and warning text, and display a visual summary with the danger icon.
+See the [Siri and App Intents review](docs/siri-and-app-intents.md) for language support, forecast behavior and device tests.
 
 ## Video Demo
 
@@ -95,7 +94,7 @@ Join the [beta testing group on TestFlight](https://testflight.apple.com/join/8I
 
 ### Requirements
 
-- Xcode 27.2 (27B52; iOS 27.2 SDK; verified locally with Swift 6.4.2)
+- Xcode 27.3 (27C47) with the iOS 27.3 SDK and Swift 6.4.4
 - Swift 6 language mode
 - iOS 26+ / macOS 26+ / watchOS 26+
 
@@ -129,6 +128,9 @@ xcodebuild test -scheme Skredvarsel \
 The shared scheme runs deterministic Swift Testing tests and suppresses live app startup services in the unit-test host. Choose an installed simulator using `xcodebuild -showdestinations -scheme Skredvarsel` if the example device is unavailable. Tests use fixture responses, temporary caches and isolated preferences.
 
 ```bash
+# Release build for iPhone and iPad, including the Watch app and both widgets
+xcodebuild build -scheme Skredvarsel -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+
 # iOS/iPadOS app, watch app, and embedded widgets
 xcodebuild build -scheme Skredvarsel -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
@@ -139,7 +141,7 @@ xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,varian
 xcodebuild build -scheme SkredvarselWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-Verified on November 15, 2026 with Xcode 27.2 (27B52): all three Debug builds above passed without compiler warnings, and all 173 tests passed on both iPhone 18 Pro Simulator (iOS 27.2) and Mac Catalyst. After converting to the JSON project format, the same tests and Release archives for iOS (including watchOS) and Mac Catalyst also passed. Signing was disabled; distribution signing and export were not validated.
+Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 210 tests passed on both the iPhone 18 Pro Max simulator (iOS 27.2) and Mac Catalyst.
 
 ### Architecture
 
@@ -163,9 +165,9 @@ In the scheme's **Run → Arguments → Environment Variables**, set `SKREDVARSE
 
 ### Xcode Cloud
 
-`ci_scripts/ci_post_clone.sh` is an executable diagnostics-only hook. No dependency installation is needed. The shared `Skredvarsel` scheme includes the unit-test target and its isolated host configuration. The hosted workflow must have a Test action using that scheme, plus the desired build/archive actions and a compatible Xcode version (27.2 was verified locally; the iOS 27.1 SDK or later is required for the full iPhone Duo layout). Workflow selection and signing are configured in Xcode Cloud, outside this repository.
+`ci_scripts/ci_post_clone.sh` is an executable diagnostics-only hook. No dependency installation is needed. The hosted `Default` workflow runs on changes to `main` and can also be started manually. It archives iOS and Mac Catalyst for App Store Connect. The shared scheme includes the unit-test target and its isolated host configuration. Running these tests in Xcode Cloud requires a separate Test action, which the workflow currently lacks.
 
-Xcode Cloud must use Xcode 27 or later to read `project.xcproj`; Xcode 27.2 is the locally verified toolchain. The configuration format change does not change the Cloud project path (`Skredvarsel.xcodeproj`) or scheme (`Skredvarsel`).
+The workflow uses Xcode 27.3 (27C47), `Skredvarsel.xcodeproj` and the shared `Skredvarsel` scheme. The JSON project format requires Xcode 27 or later, and the full iPhone Duo layout requires the iOS 27.1 SDK or later.
 
 ### Fastlane
 

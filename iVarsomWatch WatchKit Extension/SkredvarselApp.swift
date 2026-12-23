@@ -7,6 +7,7 @@ struct SkredvarselApp: App {
     @SceneBuilder var body: some Scene {
         WindowGroup {
             RegionListView(vm: vm)
+                .modifier(ForecastShortcutUpdates(model: vm))
         }
     }
 }

@@ -26,16 +26,15 @@ struct RegionGeoData: Sendable {
                                    longitudeDelta: max(1, (east - west) * 1.15)))
     }
 
+    func containingRegion(at coordinate: CLLocationCoordinate2D) -> Feature? {
+        features.first { feature in
+            feature.polygons.contains { Self.pointInPolygon(point: coordinate, polygon: $0) }
+        }
+    }
+
     /// Find the A-region containing the coordinate, or the nearest one by polygon edge distance.
     func findNearestRegion(at coordinate: CLLocationCoordinate2D) -> Feature? {
-        // First: exact polygon hit
-        for feature in features {
-            for polygon in feature.polygons {
-                if RegionGeoData.pointInPolygon(point: coordinate, polygon: polygon) {
-                    return feature
-                }
-            }
-        }
+        if let containing = containingRegion(at: coordinate) { return containing }
 
         // Fallback: nearest region by distance to polygon edge
         var bestFeature: Feature?

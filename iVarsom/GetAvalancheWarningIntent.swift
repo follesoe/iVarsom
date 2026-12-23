@@ -7,10 +7,16 @@ struct GetAvalancheWarningIntent: AppIntent {
     /// Answers in Siri and Shortcuts without opening the app.
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Region", requestValueDialog: IntentDialog("Which region do you want the avalanche warning for?"))
+    @Parameter(
+        title: "Region",
+        description: "The official forecast area requested, such as Lyngen, or the current position if explicitly requested.",
+        requestValueDialog: IntentDialog("Which region do you want the avalanche warning for?"))
     var region: RegionConfigOptionAppEntity
 
-    @Parameter(title: "Forecast day", default: .today)
+    @Parameter(
+        title: "Forecast day",
+        description: "Use current for the active bulletin, or tomorrow for the next calendar day in the region.",
+        default: .today)
     var day: ForecastDay
 
     static var parameterSummary: some ParameterSummary {
@@ -18,6 +24,11 @@ struct GetAvalancheWarningIntent: AppIntent {
     }
 
     init() {}
+
+    init(region: RegionConfigOptionAppEntity) {
+        self.region = region
+        self.day = .today
+    }
 
     /// Presets the day for an App Shortcut, leaving the region to the phrase.
     init(day: ForecastDay) {
@@ -29,7 +40,7 @@ struct GetAvalancheWarningIntent: AppIntent {
         let language = answerLanguage
         do {
             guard let id = Int(region.id) else { throw ForecastError.invalidRegion }
-            let resolvedID = try await ForecastRegionResolver.resolve(id, requestPermission: true)
+            let resolvedID = try await ForecastRegionResolver.resolveForIntent(id)
             let result = try await ForecastLookup.live(language: language.forecastLanguage)
                 .forecast(regionID: resolvedID, day: day)
             return result.intentResult(isVoiceOnly: isVoiceOnly, language: language)

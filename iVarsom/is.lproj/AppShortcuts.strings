@@ -9,3 +9,9 @@
 "What was the avalanche danger in ${region} yesterday with ${applicationName}" = "Hver var snjóflóðahættan á svæðinu ${region} í gær samkvæmt ${applicationName}";
 "What was the avalanche danger ${pastDay} with ${applicationName}" = "Hver var snjóflóðahættan ${pastDay} samkvæmt ${applicationName}";
 "Get an earlier avalanche warning for ${region} in ${applicationName}" = "Sækja eldri snjóflóðaspá fyrir ${region} í ${applicationName}";
+
+/* Siri discovery and forecast actions */
+"Check ${region} in ${applicationName}" = "Athuga spána fyrir ${region} í ${applicationName}";
+"Read my local forecast in ${applicationName}" = "Lestu spána fyrir mitt svæði í ${applicationName}";
+"Get tomorrow's forecast for my favorites in ${applicationName}" = "Sækja spár morgundagsins fyrir eftirlætissvæðin mín í ${applicationName}";
+"Open ${target} in ${applicationName}" = "Opna ${target} í ${applicationName}";

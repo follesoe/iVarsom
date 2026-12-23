@@ -1,3 +1,4 @@
+import AppIntents
 import CoreLocation
 import MapKit
 import StoreKit
@@ -13,6 +14,7 @@ struct RegionList: View {
     @Binding var cameraPosition: MapCameraPosition
     @State private var widgetRefreshID: UUID?
     @State private var showsSettings = false
+    @State private var showingSiriGuide = false
 
     var reviewPromptService = ReviewPromptService()
 
@@ -45,7 +47,10 @@ struct RegionList: View {
                     .searchable(text: $vm.searchTerm, prompt: Text("Search regions"))
                     .listStyle(.insetGrouped)
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItemGroup(placement: .topBarTrailing) {
+                            Button("Siri & Shortcuts", systemImage: "waveform") {
+                                showingSiriGuide = true
+                            }
                             Button { showsSettings = true } label: {
                                 Label("Settings", systemImage: "gearshape")
                             }
@@ -99,6 +104,9 @@ struct RegionList: View {
                         }
                     }
             }
+        }
+        .sheet(isPresented: $showingSiriGuide) {
+            ForecastSiriGuide(region: vm.siriExampleRegion)
         }
         .refreshable {
             await vm.loadRegions()
@@ -267,3 +275,41 @@ struct RegionList: View {
             .environment(\.locale, Locale(identifier: "nb"))
     }
 #endif
+
+/// Resolve examples from the same table as the installed App Shortcuts.
+private struct ForecastSiriGuide: View {
+    let region: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Try saying") {
+                    example("Check ${region} in ${applicationName}", icon: "mountain.2")
+                    example("What is the avalanche danger tomorrow in ${region} with ${applicationName}", icon: "calendar")
+                    example("Read my local forecast in ${applicationName}", icon: "location")
+                    example("Get avalanche warnings for my favorites in ${applicationName}", icon: "star")
+                }
+                Section {
+                    Text("For a shorter voice command, save a forecast for your region in Shortcuts and give it a name you can say to Siri.")
+                    ShortcutsLink()
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .navigationTitle("Siri & Shortcuts")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func example(_ key: String, icon: String) -> some View {
+        let app = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Avalanche Forecast"
+        let phrase = Bundle.main.localizedString(forKey: key, value: nil, table: "AppShortcuts")
+            .replacingOccurrences(of: "${applicationName}", with: app)
+            .replacingOccurrences(of: "${region}", with: region.replacingOccurrences(of: "\u{200B}", with: ""))
+        return Label { Text(verbatim: phrase) } icon: { Image(systemName: icon).foregroundStyle(.tint) }
+    }
+}

@@ -85,11 +85,13 @@ Built with Xcode 27.1; deployment targets stay at iOS/watchOS 26, so each API be
 - New App Shortcut phrases (in all seven languages): tomorrow in a region, my favorites, yesterday in a region, an earlier day, and an earlier warning for a region. Six of the ten allowed App Shortcuts are used. The existing intent, its `region`/`day` parameters and all shipped phrases are unchanged.
 - When Siri asks for a region, favorites are suggested first, and spoken names no longer contain the zero-width spaces the app uses as line-break hints.
 
-### Siri AI (iOS 27) and what it can't do here
+### Siri AI and App Shortcuts
 
-App Shortcut phrases can hold one parameter, which must be an app entity or enum, so a phrase can't contain a free-form date; "earlier day" covers the common spoken cases. Siri AI only runs intents and finds entities that conform to an App Schema, and no schema domain fits avalanche forecasts (there is no weather domain; only `.system.open`/`.system.searchInApp` could apply). Siri AI is also English-only and unavailable on iPhone and Apple Watch in the EU, so most Norwegian and Swedish users get classic Siri with App Shortcuts, which still work with Siri AI. Device checks remain for how classic Siri parses spoken dates in Norwegian and Swedish when it asks "Which day?", and for phrase matching with a preset day.
+The shipping shortcuts use a region or an earlier-day enum in the phrase. The date intent also accepts a date in Shortcuts and can ask for a missing day. Test the spoken date prompt and the preset days in each supported Siri language.
 
-Worthwhile follow-ups: an interactive snippet with previous/next-day buttons (`SnippetIntent`, iOS 26), donating forecasts viewed in the app so Siri can suggest them (`IntentDonationManager`), region synonyms (`DisplayRepresentation(synonyms:)`), and Spotlight-indexed regions (`IndexedEntity`).
+The [iOS 27.3 integration](siri-and-app-intents.md) adds four developer-preview tools alongside nine App Shortcuts, with region aliases, spoken local forecasts and a guide to the installed app name. The shared actions still target iOS and watchOS 26. The notes above describe the October build. In 6.1, failed local favorites are reported, identical forecast days are spoken once, and OS 26 uses the full spoken answer.
+
+Possible follow-ups include an interactive snippet with previous and next day buttons, donations for explicit region opens and Spotlight indexing of public regions.
 
 `ForecastAnswerTests` cover the language mapping, localized wording, voice-only phrasing, emergency text and unassessed danger levels; repository and client tests cover the Swedish language plumbing.
 
