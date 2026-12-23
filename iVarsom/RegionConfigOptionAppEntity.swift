@@ -37,11 +37,19 @@ struct RegionConfigOptionAppEntity: AppEntity {
         case "3024": ["Sunnmore"]
         case "3035": ["Vest Telemark", "West Telemark"]
         case "100002": ["Abisko", "Riksgränsfjällen", "Abisko Riksgränsfjällen"]
+        case "200001": ["Vestfirðir", "Vestfirdir"]
+        case "200002": ["Tröllaskagi", "Trollaskagi"]
+        case "200003": ["Austfirdir"]
+        case "200004": ["Sudvesturhornid"]
+        case "200005": ["Eyjafjörður", "Eyjafjordur"]
         default: []
         }
     }
 
     struct RegionConfigOptionAppEntityQuery: EntityStringQuery, EnumerableEntityQuery {
+        // The system can reuse a query after a change in Settings.
+        var countries: @Sendable () -> Set<Country> = { CountryPreferences.savedCountries() }
+
         func entities(for identifiers: [RegionConfigOptionAppEntity.ID]) async throws -> [RegionConfigOptionAppEntity] {
             // Restoring a saved current-position choice must not depend on the
             // current authorization state. Permission is checked on execution.
@@ -51,7 +59,7 @@ struct RegionConfigOptionAppEntity: AppEntity {
         }
 
         func entities(matching string: String) async throws -> [RegionConfigOptionAppEntity] {
-            Self.matching(string, in: RegionOption.allOptions).map(RegionConfigOptionAppEntity.init)
+            Self.matching(string, in: RegionOption.options(in: countries())).map(RegionConfigOptionAppEntity.init)
         }
 
         static func matching(_ string: String, in options: [RegionOption]) -> [RegionOption] {
@@ -60,6 +68,8 @@ struct RegionConfigOptionAppEntity: AppEntity {
                     .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
                     .replacingOccurrences(of: "ø", with: "o")
                     .replacingOccurrences(of: "æ", with: "ae")
+                    .replacingOccurrences(of: "ð", with: "d")
+                    .replacingOccurrences(of: "þ", with: "th")
                     .split(whereSeparator: { $0.isWhitespace || $0.isPunctuation })
                     .joined(separator: " ")
             }
@@ -78,11 +88,11 @@ struct RegionConfigOptionAppEntity: AppEntity {
 
         func allEntities() async throws -> [RegionConfigOptionAppEntity] {
             // The current-position option is symbolic. Never index coordinates.
-            RegionOption.allOptions.map(RegionConfigOptionAppEntity.init)
+            RegionOption.options(in: countries()).map(RegionConfigOptionAppEntity.init)
         }
 
         func suggestedEntities() async throws -> [RegionConfigOptionAppEntity] {
-            await RegionConfigOptionAppEntity.allRegions()
+            await RegionConfigOptionAppEntity.allRegions(in: countries())
         }
         
         func defaultResult() async -> RegionConfigOptionAppEntity? {
@@ -91,12 +101,11 @@ struct RegionConfigOptionAppEntity: AppEntity {
     }
     
     @MainActor
-    static func allRegions() async -> [RegionConfigOptionAppEntity] {
+    static func allRegions(in countries: Set<Country>) async -> [RegionConfigOptionAppEntity] {
         let manager = LocationManager()
         let widget = Bundle.main.bundleURL.pathExtension == "appex"
         let authorized = (try? await (widget ? manager.checkWidgetAuthorization() : manager.checkAuthorization())) ?? false
-        let options = authorized ?
-            RegionOption.allOptions : RegionOption.aRegions + RegionOption.swedenRegions
+        let options = RegionOption.options(in: countries, includeLocation: authorized)
 
         return favoritesFirst(options).map(RegionConfigOptionAppEntity.init)
     }

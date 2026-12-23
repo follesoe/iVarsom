@@ -71,7 +71,7 @@ struct SkredvarselShortcuts: AppShortcutsProvider {
 }
 
 /// Refresh the dynamic phrase vocabulary after activation and when the
-/// favorite order or location permission changes, without requesting a fix.
+/// favorite order, enabled countries or location permission change.
 struct ForecastShortcutUpdates: ViewModifier {
     @Environment(\.scenePhase) private var phase
     @Environment(\.locale) private var locale
@@ -79,13 +79,15 @@ struct ForecastShortcutUpdates: ViewModifier {
 
     private struct Vocabulary: Equatable {
         let favorites: [Int]
+        let countries: Set<Country>
         let authorized: Bool
         let locale: Locale
     }
 
     func body(content: Content) -> some View {
         let vocabulary = Vocabulary(
-            favorites: model.favorites.ids, authorized: model.location.isAuthorized, locale: locale)
+            favorites: model.favorites.ids, countries: model.countryPreferences.selected,
+            authorized: model.location.isAuthorized, locale: locale)
         content.task(id: phase == .active ? vocabulary : nil) {
             guard phase == .active else { return }
             // A location callback and an iCloud sync often arrive together.

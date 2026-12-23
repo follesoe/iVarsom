@@ -15,11 +15,9 @@ struct AvalancheMapView: View {
     private let zoomedInThreshold: Double = 12
 
     static var overviewPosition: MapCameraPosition {
-        .region(
-            MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: 65, longitude: 14),
-                span: MKCoordinateSpan(latitudeDelta: 15, longitudeDelta: 15)
-            ))
+        // Fit the visible polygons on first presentation, including a country
+        // selected before the map is opened. Pans still persist across layouts.
+        .automatic
     }
 
     static func userPosition(_ location: Location2D) -> MapCameraPosition {
@@ -130,7 +128,8 @@ struct AvalancheMapView: View {
     private var overviewButton: some View {
         Button {
             withAnimation {
-                cameraPosition = Self.overviewPosition
+                cameraPosition = geoData?.mapRegion(for: Set(regions.map(\.id))).map { .region($0) }
+                    ?? Self.overviewPosition
             }
         } label: {
             Label("Show All Regions", systemImage: "globe.europe.africa")

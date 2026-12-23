@@ -2,7 +2,7 @@
 # Take a macOS App Store screenshot of the Skredvarsel app.
 #
 # This script:
-#   1. Resizes the app window to 1440x900 points (2880x1800 on Retina)
+#   1. Resizes the app window to 1280x826 points, including its title bar
 #   2. Captures a screenshot of the window
 #   3. Saves it with the next available number in the correct locale folder
 #
@@ -17,13 +17,16 @@
 #
 # Output example: fastlane/screenshots_osx/no/1_region_details.png
 
-set -e
+set -euo pipefail
 
 BUNDLE_ID="no.follesoe.iVarsom"
 
-# Window size: 1440x900 points = 2880x1800 pixels on 2x Retina
-WINDOW_WIDTH=1440
-WINDOW_HEIGHT=900
+# Capture 800 points of app content below the 26-point system title bar.
+# This also excludes macOS window controls and the screen-sharing indicator.
+# Both 1280x800 and the Retina 2560x1600 output are accepted Mac App Store sizes.
+WINDOW_WIDTH=1280
+WINDOW_HEIGHT=826
+command -v magick >/dev/null || { echo "ImageMagick is required." >&2; exit 1; }
 
 # Parse arguments
 LOCALE_OVERRIDE=""
@@ -31,6 +34,7 @@ NAME_SUFFIX=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --locale)
+      [[ $# -ge 2 ]] || { echo "Missing locale." >&2; exit 1; }
       LOCALE_OVERRIDE="$2"
       shift 2
       ;;
@@ -65,6 +69,9 @@ else
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+[[ "$FASTLANE_LOCALE" =~ ^[a-z]{2}(-[A-Z]{2})?$ && -d "$SCRIPT_DIR/../fastlane/metadata_osx/$FASTLANE_LOCALE" ]] || { echo "Unsupported store locale." >&2; exit 1; }
+NAME_SUFFIX="${NAME_SUFFIX// /_}"
+[[ -z "$NAME_SUFFIX" || "$NAME_SUFFIX" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Invalid screenshot name." >&2; exit 1; }
 SCREENSHOT_DIR="$SCRIPT_DIR/../fastlane/screenshots_osx/$FASTLANE_LOCALE"
 
 # Ensure output directory exists
@@ -77,29 +84,38 @@ if [[ -z "$APP_PID" ]]; then
   exit 1
 fi
 
-# Get the localized process name for AppleScript window manipulation
-APP_NAME=$(osascript -e "tell application \"System Events\" to get name of first process whose bundle identifier is \"$BUNDLE_ID\"")
-
-# Activate the app and resize via System Events (works with all apps)
-osascript -e "
-tell application \"System Events\"
-  tell process \"$APP_NAME\"
-    set frontmost to true
-    delay 0.3
-    set position of front window to {0, 25}
-    set size of front window to {$WINDOW_WIDTH, $WINDOW_HEIGHT}
+# Target the app scene, not a transient overlay or attached sheet.
+osascript - "$APP_PID" "$WINDOW_WIDTH" "$WINDOW_HEIGHT" <<'APPLESCRIPT'
+on run argv
+  tell application "System Events"
+    tell (first process whose unix id is (item 1 of argv as integer))
+      set frontmost to true
+      repeat with candidate in windows
+        if (value of attribute "AXIdentifier" of candidate) is "SceneWindow" then
+          set position of candidate to {0, 25}
+          set size of candidate to {item 2 of argv as integer, item 3 of argv as integer}
+          return
+        end if
+      end repeat
+      error "No app scene window found."
+    end tell
   end tell
-end tell
-"
+end run
+APPLESCRIPT
 
 # Brief pause to let the window settle after resize
 sleep 0.5
 
-# Find the next available number
+# Append after existing captures, accepting both old and zero-padded names.
 NEXT_NUM=1
-while ls "$SCREENSHOT_DIR"/${NEXT_NUM}_*.png &>/dev/null; do
-  NEXT_NUM=$(( NEXT_NUM + 1 ))
+for existing in "$SCREENSHOT_DIR"/*.png; do
+  prefix="$(basename "$existing")"
+  prefix="${prefix%%_*}"
+  if [[ "$prefix" =~ ^[0-9]+$ ]] && (( 10#$prefix >= NEXT_NUM )); then
+    NEXT_NUM=$(( 10#$prefix + 1 ))
+  fi
 done
+printf -v NEXT_NUM '%02d' "$NEXT_NUM"
 
 # Build filename
 if [[ -n "$NAME_SUFFIX" ]]; then
@@ -121,6 +137,9 @@ for w in windows {
        pid == $APP_PID,
        let layer = w[kCGWindowLayer as String] as? Int,
        layer == 0,
+       let bounds = w[kCGWindowBounds as String] as? [String: Any],
+       let width = bounds[\"Width\"] as? Double, width >= 500,
+       let height = bounds[\"Height\"] as? Double, height >= 400,
        let num = w[kCGWindowNumber as String] as? Int {
         print(num)
         break
@@ -128,8 +147,17 @@ for w in windows {
 }
 ")
 
-# Capture the window (no shadow with -o)
-screencapture -o -l "$WINDOW_ID" "$OUTPUT_PATH"
+# Capture the window (no shadow), then remove alpha without resizing the UI.
+TEMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TEMP_DIR"' EXIT
+screencapture -a -o -l "$WINDOW_ID" "$TEMP_DIR/raw.png"
+SIZE=$(magick identify -format '%wx%h' "$TEMP_DIR/raw.png")
+case "$SIZE" in
+  1280x826) CROP="1280x800+0+26" ;;
+  2560x1652) CROP="2560x1600+0+52" ;;
+  *) echo "Unexpected capture size: $SIZE. Check the window and display." >&2; exit 1 ;;
+esac
+magick "$TEMP_DIR/raw.png" -crop "$CROP" +repage -background white -alpha remove -alpha off "PNG24:$OUTPUT_PATH"
 
 echo "Saved: $OUTPUT_PATH"
 echo "  Locale: $FASTLANE_LOCALE"

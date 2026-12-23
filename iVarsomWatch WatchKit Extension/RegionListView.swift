@@ -12,24 +12,6 @@ struct RegionListView: View {
     // ... and two days ahead
     let toDays = 2
 
-    var norwayFavorites: [RegionSummary] {
-        vm.favoriteRegions.filter { Country.from(regionId: $0.Id) == .norway }
-    }
-
-    var swedenFavorites: [RegionSummary] {
-        vm.favoriteRegions.filter { Country.from(regionId: $0.Id) == .sweden }
-    }
-
-    var hasBothCountries: Bool {
-        !norwayFavorites.isEmpty && !swedenFavorites.isEmpty
-    }
-
-    var favoriteDataSource: DataSourceType {
-        if hasBothCountries { return .both }
-        if !swedenFavorites.isEmpty { return .sweden }
-        return .norway
-    }
-
     var body: some View {
         NavigationSplitView {
             VStack {
@@ -41,29 +23,15 @@ struct RegionListView: View {
                     }
                 } else {
                     List(selection: $vm.selectedRegionID) {
-                        if hasBothCountries {
-                            Section("Norway") {
-                                favoriteRows(for: norwayFavorites)
-                            }
-                            Section("Sweden") {
-                                favoriteRows(for: swedenFavorites)
-                            }
-                        } else {
-                            ForEach(vm.favoriteRegions) { region in
-                                let isLocalRegion = region.Id == vm.location.region?.Id
-                                NavigationLink(value: region.id) {
-                                    if let warning = region.AvalancheWarningList.first {
-                                        RegionWatchRow(warning: warning, isLocalRegion: isLocalRegion)
-                                    } else {
-                                        Text(region.Name)
-                                    }
+                        // A Current Location favorite can belong to a hidden
+                        // country. Keep it visible, just like the phone's local row.
+                        ForEach(Country.allCases) { country in
+                            let regions = vm.favoriteRegions.filter { Country.from(regionId: $0.id) == country }
+                            if !regions.isEmpty {
+                                Section(country.name) {
+                                    favoriteRows(for: regions)
                                 }
-                                .speechLocale(for: region.Id)
-                                .listRowInsets(EdgeInsets())
-                                .listRowBackground(Color.clear)
-                                .cornerRadius(20)
                             }
-                            .onDelete(perform: removeFavorite)
                         }
 
                         Button {
@@ -74,7 +42,7 @@ struct RegionListView: View {
                         }
                         NavigationLink {
                             AvalancheWatchMapView(
-                                regions: vm.allRegions,
+                                regions: vm.visibleRegions,
                                 selectRegion: { vm.selectedRegionID = $0.id },
                                 locate: {
                                     await vm.location.refresh(regions: vm.allRegions, requestPermission: true)
@@ -87,7 +55,12 @@ struct RegionListView: View {
                                 Spacer()
                             }
                         }
-                        DataSourceView(source: favoriteDataSource)
+                        NavigationLink {
+                            CountrySettingsView(preferences: vm.countryPreferences)
+                        } label: {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                        DataSourceView(countries: vm.attributionCountries)
                     }
                     .listStyle(.carousel)
                 }
@@ -106,7 +79,7 @@ struct RegionListView: View {
         .sheet(
             isPresented: $showAddRegion,
             content: {
-                SelectRegionListView { id in
+                SelectRegionListView(preferences: vm.countryPreferences) { id in
                     if id == RegionOption.currentPositionOption.id {
                         await vm.location.refresh(regions: vm.allRegions, requestPermission: true)
                     }
@@ -167,14 +140,13 @@ struct RegionListView: View {
             .listRowBackground(Color.clear)
             .cornerRadius(20)
         }
+        .onDelete { offsets in
+            for index in offsets where regions.indices.contains(index) {
+                vm.removeFavorite(id: regions[index].id)
+            }
+        }
     }
 
-    func removeFavorite(at offsets: IndexSet) {
-        let ids = offsets.compactMap { index in
-            vm.favoriteRegions.indices.contains(index) ? vm.favoriteRegions[index].id : nil
-        }
-        for id in ids { vm.removeFavorite(id: id) }
-    }
 }
 
 #if DEBUG

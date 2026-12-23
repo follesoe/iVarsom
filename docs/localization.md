@@ -1,6 +1,6 @@
 # Localization style guide
 
-The app ships in English, Norwegian Bokmål, Swedish, German, Spanish, French and Italian. Keys in `Localizable.strings` are the original English text; the English file's values are what English users see, so an English wording change edits the value, not the key. Keep every language's files in sync: the same keys, in the same order, with placeholders (`%@`, `%lld`, `${region}`) preserved. Siri phrases live in `AppShortcuts.strings`; once shipped, a phrase is a public contract, so add phrases rather than rewording them.
+The app ships in English, Norwegian Bokmål, Swedish, German, Spanish, French, Italian and Icelandic. Keys in `Localizable.strings` are the original English text; the English file's values are what English users see, so an English wording change edits the value, not the key. Keep every language's files in sync: the same keys, in the same order, with placeholders (`%@`, `%lld`, `${region}`) preserved. Siri phrases live in `AppShortcuts.strings`; once shipped, a phrase is a public contract, so add phrases rather than rewording them.
 
 ## Terminology
 
@@ -24,4 +24,8 @@ English avoids "warning" for the daily bulletin: in English it suggests an alert
 - Use the ellipsis character (…), with a non-breaking space before it in German. Use typographic apostrophes (’) in app strings.
 - Links don't end with a period. Error descriptions that Siri may read are full sentences.
 - US English spelling (meters, color, Northeast).
-- New user-visible strings need entries in all seven languages, including App Intents titles, parameter names and dialogs (`LocalizedStringResource` keys).
+- New user-visible strings need entries in all eight languages, including App Intents titles, parameter names and dialogs (`LocalizedStringResource` keys).
+
+## Icelandic
+
+Icelandic (`is`) uses Veðurstofa Íslands terminology: snjóflóðaspá (forecast), spásvæði (region), hættustig (danger level), and the official danger labels Lítil hætta, Nokkur hætta, Töluverð hætta, Mikil hætta and Mjög mikil hætta. The Iceland provider supplies Icelandic prose directly; other providers fall back to English. App language follows system/per-app language settings.

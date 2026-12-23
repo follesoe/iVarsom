@@ -206,8 +206,8 @@
 "Open local forecast" = "Ouvrir le bulletin local";
 "Open the full bulletin for a region or your current position." = "Ouvrir le bulletin d’une région ou de votre position actuelle.";
 "Open a selected region, or use your current position." = "Ouvrir une région choisie ou utiliser votre position actuelle.";
-"Get a published avalanche forecast for Norway or Sweden." = "Obtenir un bulletin d’avalanches publié pour la Norvège ou la Suède.";
-"Current or tomorrow's published forecast for Norway and Sweden." = "Bulletin actuel ou de demain pour la Norvège et la Suède.";
+"Get a published avalanche forecast for Norway or Sweden." = "Obtenez un bulletin d’avalanches publié pour la Norvège, la Suède ou l’Islande.";
+"Current or tomorrow's published forecast for Norway and Sweden." = "Bulletin publié en cours ou pour demain pour la Norvège, la Suède et l’Islande.";
 "The avalanche danger level in %@ for %@ is %@." = "Le niveau de danger d’avalanche à %@ pour le %@ est %@.";
 
 /* Shortcuts parameter summaries */
@@ -253,7 +253,7 @@
 "last Saturday" = "samedi dernier";
 "last Sunday" = "dimanche dernier";
 "Get Avalanche Forecast for Date" = "Obtenir le bulletin d’avalanches pour une date";
-"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Obtenir le bulletin d’avalanches publié pour un jour donné en Norvège ou en Suède, y compris pour les saisons passées.";
+"Get the avalanche forecast published for a day in Norway or Sweden, including past seasons." = "Obtenez le bulletin d’avalanches publié pour une date. La disponibilité des archives dépend du fournisseur.";
 "Date" = "Date";
 "Get avalanche forecast for ${region} on ${date}" = "Obtenir le bulletin d’avalanches pour ${region} le ${date}";
 "Which day?" = "Pour quel jour ?";
@@ -273,6 +273,17 @@
 "Region Id" = "ID de région";
 "Region unavailable" = "Région non disponible";
 "No selected region" = "Aucune région sélectionnée";
+
+/* Countries, settings and Iceland */
+"Iceland" = "Islande";
+"Settings" = "Réglages";
+"Countries" = "Pays";
+"All elevations" = "Toutes les altitudes";
+"Data from the Icelandic Meteorological Office." = "Données de l’Institut météorologique islandais.";
+"Read the full forecast on vedur.is." = "Lire le bulletin complet sur vedur.is";
+"Downloaded: %@" = "Téléchargé : %@";
+"Choose the countries shown in region lists, maps and widget choices. Keep at least one selected. Saved widgets, shortcuts and favorites are kept. Current location works across all supported countries." = "Choisissez les pays affichés dans les listes de régions, les cartes et les choix des widgets. Gardez au moins un pays sélectionné. Les widgets, raccourcis et favoris enregistrés sont conservés. La position actuelle fonctionne dans tous les pays pris en charge.";
+"Search regions" = "Rechercher des régions";
 
 /* Siri discovery and forecast actions */
 "Read local forecast" = "Lire le bulletin local";
@@ -299,5 +310,5 @@
 "When the app retrieved this forecast. The provider may have published it earlier." = "Le moment où l’app a téléchargé ce bulletin. Le service de prévision peut l’avoir publié plus tôt.";
 "True when the app reports a saved copy. Include the download time when reading it aloud." = "Vrai lorsque l’app indique qu’il s’agit d’une copie enregistrée. Préciser la date et l’heure du téléchargement lors de la lecture à voix haute.";
 "The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger." = "Le message d’urgence du service de prévision, le cas échéant. Son absence ne signifie pas qu’il n’y a aucun risque d’avalanche.";
-"Link to the official avalanche bulletin for this region and date." = "Lien vers le bulletin d’avalanches officiel pour cette zone et cette date.";
+"Link to the official regional forecast. In Iceland this opens the latest bulletin." = "Lien vers le bulletin d’avalanches officiel de la zone. En Islande, il ouvre le dernier bulletin.";
 "The numeric identifier for a forecast region or the current location option." = "L’identifiant numérique d’une zone de prévision ou de l’option de position actuelle.";

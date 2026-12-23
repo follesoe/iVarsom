@@ -1,13 +1,19 @@
-Se lavinfaran i Sverige och Norge med en blick, direkt på skrivbordet på din Mac.
+Se lavinfaran i Sverige, Norge och Island med en blick, direkt på skrivbordet på din Mac.
 
-Appen visar den dagliga lavinprognosen från Naturvårdsverket (lavinprognoser.se) och Snøskredvarslingen i Norge (varsom.no) för alla prognosområden, eller för området där du befinner dig.
+Läs regionala prognoser från Naturvårdsverket (lavinprognoser.se), Snøskredvarslingen i Norge (varsom.no) och Islands meteorologiska institut, Veðurstofa Íslands (gottvedur.is). Alla fem prognosområden på Island ingår.
 
-• Widgetar på skrivbordet och i Notiscenter med dagens eller morgondagens faronivå
-• Karta över alla områden, färgad efter faronivå
-• Hela prognosen med lavinproblem, utsatta väderstreck och höjdlägen
-• Tidigare och kommande dagar, akuta varningar och sparade prognoser när du är offline
-• Fråga Siri om dina favoriter eller ett område, även tidigare dagar, och använd prognoserna i Genvägar
-• Maskinöversättning av prognostexten till ditt språk
-• Fullt stöd för VoiceOver
+• Widgetar för skrivbordet och Notiscenter med dagens eller morgondagens faronivå
+• Välj vilka länder som visas i områdeslistor, kartor och widgetförslag
+• Utforska en karta över områdena, färgad efter faronivå
+• Läs hela prognosen med lavinproblem, utsatta väderstreck och höjdlägen
+• Se tidigare och kommande prognoser när prognostjänsten tillhandahåller dem
+• Se akuta varningar och tidigare hämtade prognoser när du är offline
+• Fråga Siri om ett område eller dina favoriter och använd prognoserna i Genvägar
+• Översätt prognostext mellan språk som stöds
+• Åtta gränssnittsspråk, inklusive isländska
+
+Gjord för Mac, med en flexibel fönsterlayout och stöd för VoiceOver.
+
+Tillgången till prognoser varierar med område och säsong. Prognoser för Island finns på isländska och engelska; historiska prognosdetaljer är inte tillgängliga för Island.
 
 Läs alltid hela prognosen och gör dina egna bedömningar i lavinterräng.

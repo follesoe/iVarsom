@@ -71,6 +71,9 @@ actor LavinprognoserApiClient: LavinprognoserAPIProviding {
                         return try await self.loadForecast(slug: slug, regionId: regionId, date: date, lang: lang)
                     } catch {
                         try error.rethrowCancellation()
+                        // A missing bulletin is a successful empty result, even
+                        // for the active endpoint outside the forecast season.
+                        if error as? LavinError == .notFound { return nil }
                         // Only dated history is optional. Treat an active-endpoint
                         // failure as a failed refresh so repositories keep saved
                         // current bulletins instead of replacing them with history.
@@ -94,7 +97,9 @@ actor LavinprognoserApiClient: LavinprognoserAPIProviding {
             return unique.sorted { $0.ValidFrom < $1.ValidFrom }
         }
 
-        guard !warnings.isEmpty else { throw LavinError.requestError }
+        // Valid responses may contain no bulletin in this date window (including
+        // a seasonal notice whose display date is weeks away). Publish that empty
+        // result so widgets show their unavailable message and clear stale data.
         return warnings
     }
 

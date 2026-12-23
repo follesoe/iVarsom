@@ -91,18 +91,8 @@ struct Provider: AppIntentTimelineProvider {
         if favorites.isEmpty {
             regions = [RegionOption.currentPositionOption]
         } else {
-            let favoriteRegions: [RegionOption] = favorites.compactMap { id -> RegionOption? in
-                if let region = RegionOption.aRegions.first(where: { $0.id == id }) {
-                    return region
-                }
-                if let region = RegionOption.swedenRegions.first(where: { $0.id == id }) {
-                    return region
-                }
-                if id == RegionOption.currentPositionOption.id {
-                    return RegionOption.currentPositionOption
-                }
-                return nil
-            }
+            let options = RegionOption.options(in: CountryPreferences.savedCountries())
+            let favoriteRegions = favorites.compactMap { id in options.first { $0.id == id } }
             regions = favoriteRegions.isEmpty ? [RegionOption.currentPositionOption] : favoriteRegions
         }
         return regions.map { region in

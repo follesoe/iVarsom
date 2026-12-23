@@ -2,7 +2,7 @@
 
 # Skredvarsel
 
-The Skredvarsel (Avalanche warning) app is an iOS, iPadOS, and macOS application that provides daily avalanche warnings from the [Norwegian Avalanche Warning Service API](http://api.nve.no/doc/snoeskredvarsel/) and [Swedish Avalanche Warning Service (lavinprognoser.se)](https://www.lavinprognoser.se/).
+The Skredvarsel (Avalanche warning) app is an iOS, iPadOS, and macOS application that provides daily avalanche warnings from the [Norwegian Avalanche Warning Service API](http://api.nve.no/doc/snoeskredvarsel/), [Swedish Avalanche Warning Service (lavinprognoser.se)](https://www.lavinprognoser.se/), and the [Icelandic Meteorological Office](https://www.gottvedur.is/snjoflod/en/).
 
 The main feature of the app is a set of beautiful widgets that can be added to the home screen on iOS and iPadOS, or the notification center on macOS. It is not intended to replace the official [Varsom Regobs app](https://apps.apple.com/us/app/varsom-regobs/id1450501601), but rather complement it with an app taking full advantage of the Apple platforms. Hence the code name iVarsom.
 
@@ -10,13 +10,14 @@ The app is also a learning exercise for myself to learn how to build and distrib
 
 ## Features
 
-- Avalanche warnings for **Norway** and **Sweden**
+- Avalanche warnings for **Norway**, **Sweden** and **Iceland**
 - Interactive map view showing all regions colored by danger level (iOS and watchOS)
 - Favorite regions with iCloud sync across devices
 - Home screen and lock screen widgets
 - watchOS app with complications
 - Siri Shortcuts for voice-based danger queries
-- Swedish language support
+- Eight UI languages, including Swedish and Icelandic
+- Country settings to filter region lists, maps and widget choices
 
 ## iOS and iPadOS
 
@@ -71,6 +72,7 @@ In version 6.1, tap the waveform button on the Regions screen for examples in yo
 | Language | Try saying |
 | --- | --- |
 | English | “Check Ofoten in Avalanche Forecast” |
+| English | “Check Trollaskagi in Avalanche Forecast” |
 | English | “Read my local forecast in Avalanche Forecast” |
 | English | “Get tomorrow's forecast for my favorites in Avalanche Forecast” |
 | Norwegian | “Hva er skredfaren i Tromsø med Skredvarsel” |
@@ -139,13 +141,15 @@ xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,varian
 xcodebuild build -scheme SkredvarselWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 180 tests passed on both the iPhone 18 Pro Max simulator (iOS 27.2) and Mac Catalyst.
+Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 210 tests passed on both the iPhone 18 Pro Max simulator (iOS 27.2) and Mac Catalyst.
 
 ### Architecture
 
-Each window owns a `RegionBrowserModel`, with separate observable models for warning details and location. Rendering views take values, bindings and focused actions. A `WarningRepository` actor routes requests to the Norwegian or Swedish provider and applies the caller's cache policy; widgets and Siri reuse this routing. Provider response mapping is independent of networking, and previews use the real models with fixture services.
+Each window owns a `RegionBrowserModel`, with separate observable models for warning details and location. Rendering views take values, bindings and focused actions. A `WarningRepository` actor routes requests to the Norwegian, Swedish or Icelandic provider and applies the caller's cache policy; widgets and Siri reuse this routing. Provider response mapping is independent of networking, and previews use the real models with fixture services.
 
 View tasks own asynchronous loading and cancellation. Selection uses IDs, and loading states carry their results. See the [modernization review](docs/modernization.md) for decisions, test coverage and remaining device checks, and [CLAUDE.md](CLAUDE.md) for repository guidance.
+
+See [Iceland integration](docs/iceland-integration.md) for the API, geometry provenance, date handling, historical limitations and country preferences.
 
 ### Platform integration
 

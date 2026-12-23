@@ -40,7 +40,7 @@ struct AvalancheForecastEntity: AppEntity {
     var emergencyWarning: String?
 
     @Property(title: "Forecast source",
-              description: "Link to the official avalanche bulletin for this region and date.")
+              description: "Link to the official regional forecast. In Iceland this opens the latest bulletin.")
     var source: URL
 
     var displayRepresentation: DisplayRepresentation {
@@ -113,8 +113,12 @@ struct AvalancheForecastEntity: AppEntity {
                 let midnight = try? AvalancheForecastEntity.dayFormat(regionID: regionID).parse(String(parts[3]))
             else { return nil }
             let key = String(parts[1])
-            // Language keys end in the provider language: 1 is the native bulletin.
-            let language: VarsomApiClient.Language = key.hasSuffix("-1") ? .norwegian : .english
+            // The Icelandic feed uses language codes. Norway and Sweden use 1 for native text.
+            let language: VarsomApiClient.Language = switch key {
+            case "iceland-is": .icelandic
+            case "norway-1", "sweden-1": .norwegian
+            default: .english
+            }
             let day = midnight.addingTimeInterval(12 * 3600)
             let now = now()
             guard let warnings = try? await archive(language).loadWarnings(on: day, regionID: regionID),

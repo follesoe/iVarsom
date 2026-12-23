@@ -80,14 +80,50 @@ private struct AccessibilityLanguageBridge: UIViewRepresentable {
 }
 #endif
 
-enum Country {
+enum Country: String, CaseIterable, Codable, Sendable, Identifiable {
     case norway
     case sweden
+    case iceland
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .norway: String(localized: "Norway")
+        case .sweden: String(localized: "Sweden")
+        case .iceland: String(localized: "Iceland")
+        }
+    }
+
+    var attribution: String {
+        switch self {
+        case .norway: String(localized: "Data from The Norwegian Avalanche Warning Service.")
+        case .sweden: String(localized: "Data from Swedish Environmental Protection Agency.")
+        case .iceland: String(localized: "Data from the Icelandic Meteorological Office.")
+        }
+    }
+
+    var forecastLinkTitle: String {
+        switch self {
+        case .norway: String(localized: "Read complete warning on Varsom.no.")
+        case .sweden: String(localized: "Read complete warning on lavinprognoser.se.")
+        case .iceland: String(localized: "Read the full forecast on vedur.is.")
+        }
+    }
+
+    var timeZoneIdentifier: String {
+        switch self {
+        case .norway: "Europe/Oslo"
+        case .sweden: "Europe/Stockholm"
+        case .iceland: "Atlantic/Reykjavik"
+        }
+    }
 
     var languageCode: String {
         switch self {
         case .norway: return "nb"
         case .sweden: return "sv"
+        case .iceland: return "is"
         }
     }
 
@@ -103,7 +139,17 @@ enum Country {
     ]
 
     static func from(regionId: Int) -> Country {
+        if regionId >= 200000 { return .iceland }
         return regionId >= swedenOffset ? .sweden : .norway
+    }
+
+    // Persistent IDs used by saved widgets, favorites and Shortcuts. Never reorder.
+    static let icelandRegionCodes: [Int: String] = [
+        200001: "VN", 200002: "TN", 200003: "AF", 200004: "SV", 200005: "EY"
+    ]
+
+    static func icelandRegionID(for code: String) -> Int? {
+        icelandRegionCodes.first { $0.value == code }?.key
     }
 
     static func swedishAreaId(from regionId: Int) -> Int {

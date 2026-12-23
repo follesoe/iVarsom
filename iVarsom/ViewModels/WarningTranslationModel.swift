@@ -26,7 +26,9 @@ final class WarningTranslationModel {
     private let source = Locale.Language(identifier: "en")
     private let target = Locale(identifier: Locale.preferredLanguages.first ?? "en").language
     var languageCode: String { target.languageCode?.identifier ?? "en" }
-    var isAvailable: Bool { !["nb", "nn", "sv", "en"].contains(languageCode) }
+    var isAvailable: Bool {
+        warning?.textLanguageCode == "en" && !["nb", "nn", "sv", "en"].contains(languageCode)
+    }
     var isTranslated: Bool { !texts.isEmpty }
 
     func select(_ warning: AvalancheWarningDetailed?) {

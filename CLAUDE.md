@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-iVarsom (App Store name: "Skredvarsel") is a SwiftUI app providing Norwegian and Swedish avalanche warnings for iOS, iPadOS, watchOS, and macOS. The main feature is home screen/notification center widgets displaying daily avalanche danger levels from the Norwegian Avalanche Warning Service API and Swedish lavinprognoser.se.
+iVarsom (App Store name: "Skredvarsel") is a SwiftUI app providing Norwegian, Swedish and Icelandic avalanche forecasts for iOS, iPadOS, watchOS, and macOS. The main feature is home screen/notification center widgets displaying daily avalanche danger levels from the Norwegian Avalanche Warning Service API and Swedish lavinprognoser.se.
 
 **Language**: Swift 6
 **Framework**: SwiftUI
@@ -108,8 +108,9 @@ URL schemes:
 - English: `en.lproj/Localizable.strings`
 - Norwegian: `nb.lproj/Localizable.strings`
 - Swedish: `sv.lproj/Localizable.strings`
+- Icelandic: `is.lproj/Localizable.strings`
 - Code defaults to Norwegian if system locale starts with "nb"
-- New user-visible strings must be added to all seven locale files (en, nb, sv, de, es, fr, it); keep keys in sync
+- New user-visible strings must be added to all eight locale files (en, nb, sv, de, es, fr, it, is); keep keys in sync
 - Follow the terminology and conventions in [docs/localization.md](docs/localization.md) (for example, English says "forecast", not "warning", for the daily bulletin)
 
 ## Accessibility
@@ -121,7 +122,7 @@ When implementing new views or modifying existing ones, always include VoiceOver
 - Use `.accessibilityHidden(true)` on purely decorative elements (gradients, color bars, background shapes)
 - Use `.accessibilityRemoveTraits(.isImage)` on images that serve as labeled diagram/icons (e.g. ExposedHeight) to avoid VoiceOver appending "image"
 - Use `.accessibilityAddTraits(.isSelected)` for selectable items when selected
-- Add localized accessibility strings to all seven locale files
+- Add localized accessibility strings to all eight locale files
 - Use `DangerLevel.localizedName` for danger level names in accessibility labels (uses the app's locale automatically)
 - Existing accessibility string keys: "Danger level %@, %@", compass directions, treeline descriptions, height descriptions
 

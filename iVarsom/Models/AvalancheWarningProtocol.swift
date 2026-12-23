@@ -41,6 +41,11 @@ extension AvalancheWarningProtocol {
     }
 
     var VarsomUrl: URL {
+        if Country.from(regionId: RegionId) == .iceland {
+            let code = Country.icelandRegionCodes[RegionId] ?? ""
+            let languagePath = LangKey == 4 ? "" : "en/"
+            return URL(string: "https://www.gottvedur.is/snjoflod/\(languagePath)svaedi/\(code)/")!
+        }
         if Country.from(regionId: RegionId) == .sweden {
             let slug = Country.swedishSlug(for: RegionId) ?? ""
             let dateParam = forecastDateIdentifier
@@ -65,11 +70,12 @@ extension AvalancheWarningProtocol {
     }
     
     /// Language code for the warning text based on LangKey.
-    /// LangKey: 1=Norwegian, 2=English, 3=Swedish.
+    /// LangKey: 1=Norwegian, 2=English, 3=Swedish, 4=Icelandic.
     var textLanguageCode: String {
         switch LangKey {
         case 1: return "nb"
         case 3: return "sv"
+        case 4: return "is"
         default: return "en"
         }
     }

@@ -2,14 +2,17 @@ import SwiftUI
 
 struct SelectRegionListView: View {
     @Environment(\.dismiss) private var dismiss
+    @Bindable var preferences: CountryPreferences = .shared
     var addFavorite: (Int) async -> Void
 
     var body: some View {
         List {
-            Section("Norway") {
-                options(RegionOption.allOptions.filter { Country.from(regionId: $0.id) != .sweden })
+            options([RegionOption.currentPositionOption])
+            ForEach(Country.allCases.filter(preferences.selected.contains)) { country in
+                Section(country.name) {
+                    options(RegionOption.regions.filter { Country.from(regionId: $0.id) == country })
+                }
             }
-            Section("Sweden") { options(RegionOption.swedenRegions) }
         }
     }
 

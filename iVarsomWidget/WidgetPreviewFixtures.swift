@@ -1,0 +1,37 @@
+#if DEBUG
+import Foundation
+
+/// Deliberately verbose fixtures shared by WidgetKit previews and render tests.
+/// No network, preferences, or current-date dependencies.
+enum WidgetPreviewFixtures {
+    static let date = Date(timeIntervalSince1970: 1_796_135_760) // 1 Dec 2026, 14:36 UTC
+
+    static func entry(regionID: Int = 3007, cached: Bool = false,
+                      emergency: Bool = false, unavailable: Bool = false) -> WarningEntry {
+        let region = RegionOption.regions.first { $0.id == regionID }!
+        let configuration = SelectRegion()
+        configuration.region = RegionConfigOptionAppEntity(RegionOption.currentPositionOption)
+        let warnings = (0..<5).map { index in
+            let day = date.addingTimeInterval(Double(index - 2) * 86_400)
+            return AvalancheWarningSimple(
+                RegId: index, RegionId: regionID, RegionName: region.name,
+                RegionTypeName: "A", ValidFrom: day, ValidTo: day.addingTimeInterval(86_400),
+                NextWarningTime: day, PublishTime: day,
+                DangerLevel: emergency ? .level4 : .level1,
+                MainText: "Be cautious in areas with fresh windslabs at high elevations. The snowpack is generally stable at lower elevations after previous periods of mild weather. Avoid steep slopes where wind has deposited fresh snow, and reassess conditions throughout the day.",
+                LangKey: 2,
+                EmergencyWarning: emergency ? "Large natural avalanches are expected. Avoid avalanche terrain and runout zones throughout the forecast period." : nil)
+        }
+        return WarningEntry(
+            date: date.addingTimeInterval(emergency ? 0 : unavailable ? 120 : 60),
+            currentWarning: warnings[2], warnings: warnings,
+            configuration: configuration, hasError: unavailable,
+            errorMessage: unavailable ? String(localized: "No warning available") : nil,
+            downloadedAt: date, isCached: cached)
+    }
+
+    static var longText: WarningEntry { entry(regionID: 100002, cached: true, emergency: true) }
+    static var iceland: WarningEntry { entry(regionID: 200001, cached: true) }
+    static var unavailable: WarningEntry { entry(regionID: 100002, unavailable: true) }
+}
+#endif

@@ -1,1 +1,1 @@
-snøskred,varsom,topptur,randonee,frikjøring,splitboard,snowboard,ski,fjell,snø
+snøskred,varsom,vedur,topptur,randonee,frikjøring,splitboard,snowboard,ski,fjell,snø,widget

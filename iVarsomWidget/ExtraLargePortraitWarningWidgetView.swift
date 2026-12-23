@@ -7,7 +7,7 @@
     struct ExtraLargePortraitWarningWidgetView: View {
         @Environment(\.widgetRenderingMode) private var widgetRenderingMode
         @Environment(\.showsWidgetContainerBackground) private var showsWidgetContainerBackground
-        var entry: Provider.Entry
+        var entry: WarningEntry
 
         /// The forecast rows have no background of their own: like the small
         /// widget, use the primary color when vibrant or without the container
@@ -24,8 +24,10 @@
                     mainTextFont: .system(size: 17),
                     mainTextLineLimit: 8,
                     includeLocationIcon: entry.configuration.region?.regionId == 1)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxHeight: .infinity)
                 ForecastDownloadLabel(entry: entry)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(2)
                 if entry.currentWarning.hasActiveEmergencyWarning,
                     let emergencyWarning = entry.currentWarning.EmergencyWarning
                 {
@@ -34,17 +36,23 @@
                         textLanguageCode: entry.currentWarning.textLanguageCode,
                         font: .caption,
                         verticalPadding: 6)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
                 }
                 VStack(spacing: 4) {
                     ForEach(entry.upcomingWarnings) { warning in
                         UpcomingForecastRow(warning: warning, now: entry.date, textColor: textColor)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .padding(.vertical, 8)
-                Spacer(minLength: 0)
                 WidgetDayStrip(entry: entry)
-                    .padding(.bottom, 16)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
+            .padding(.bottom, 12)
             .containerBackground(for: .widget) {
                 DangerGradient(dangerLevel: entry.currentWarning.DangerLevel)
             }
@@ -66,6 +74,7 @@
                     Text(ForecastSelection.dayLabel(warning.ValidFrom, regionID: warning.RegionId, now: now))
                         .font(.caption.weight(.semibold))
                         .textCase(.uppercase)
+                        .lineLimit(1)
                     Text(warning.MainText)
                         .font(.system(size: 14))
                         .lineLimit(3)

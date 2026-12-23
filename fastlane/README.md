@@ -15,13 +15,29 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 ## iOS
 
+### ios validate_release
+
+```sh
+[bundle exec] fastlane ios validate_release
+```
+
+Validate local store copy, screenshot dimensions, PNG format and per-device counts
+
 ### ios prepare_release
 
 ```sh
 [bundle exec] fastlane ios prepare_release
 ```
 
-Prepare iOS and macOS release drafts, metadata and screenshots (version:6.0)
+Prepare iOS and macOS release drafts, metadata and screenshots (version:6.1)
+
+### ios capture_simulator
+
+```sh
+[bundle exec] fastlane ios capture_simulator
+```
+
+Capture an iPhone/iPad screen (locale:en-US device:<UDID> name:01_iphone_iceland)
 
 ### ios capture_duo
 

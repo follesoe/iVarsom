@@ -13,6 +13,7 @@ struct RegionList: View {
     @Binding var browser: AdaptiveBrowserState
     @Binding var cameraPosition: MapCameraPosition
     @State private var widgetRefreshID: UUID?
+    @State private var showsSettings = false
     @State private var showingSiriGuide = false
 
     var reviewPromptService = ReviewPromptService()
@@ -22,7 +23,7 @@ struct RegionList: View {
     var body: some View {
         NavigationSplitView {
             VStack {
-                if vm.state.phase == .loading && vm.regions.isEmpty {
+                if vm.state.phase == .loading && vm.allRegions.isEmpty {
                     Spacer()
                     ProgressView()
                     Text("Loading Regions")
@@ -36,28 +37,25 @@ struct RegionList: View {
                         if !vm.favoriteRegions.isEmpty {
                             favoritesSection
                         }
-                        if Locale.current.identifier.starts(with: "sv") {
-                            swedenSection
-                            norwaySection
-                        } else {
-                            norwaySection
-                            swedenSection
-                        }
+                        ForEach(vm.visibleCountries) { country in countrySection(country) }
                         // Scrolling with the list keeps every row reachable in short
                         // windows, such as iPhone Duo's outer display in landscape.
                         sourceAttribution
                             .listRowBackground(Color.clear)
                     }
                     .navigationTitle("Regions")
+                    .searchable(text: $vm.searchTerm, prompt: Text("Search regions"))
+                    .listStyle(.insetGrouped)
                     .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
+                        ToolbarItemGroup(placement: .topBarTrailing) {
                             Button("Siri & Shortcuts", systemImage: "waveform") {
                                 showingSiriGuide = true
                             }
+                            Button { showsSettings = true } label: {
+                                Label("Settings", systemImage: "gearshape")
+                            }
                         }
                     }
-                    .searchable(text: $vm.searchTerm)
-                    .listStyle(.insetGrouped)
                 }
             }
         } detail: {
@@ -78,7 +76,7 @@ struct RegionList: View {
                             .transition(.opacity)
                     } else {
                         AvalancheMapView(
-                            regions: vm.allRegions, searchTerm: vm.searchTerm,
+                            regions: vm.visibleRegions, searchTerm: vm.searchTerm,
                             locate: locate,
                             onRegionSelected: { region in
                                 // A sheet beside the map where supported; otherwise
@@ -97,8 +95,18 @@ struct RegionList: View {
                 selectedRegionDetail
             }
         }
+        .sheet(isPresented: $showsSettings) {
+            NavigationStack {
+                CountrySettingsView(preferences: vm.countryPreferences)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { showsSettings = false }
+                        }
+                    }
+            }
+        }
         .sheet(isPresented: $showingSiriGuide) {
-            ForecastSiriGuide(region: vm.favoriteRegions.first?.Name ?? "Lyngen")
+            ForecastSiriGuide(region: vm.siriExampleRegion)
         }
         .refreshable {
             await vm.loadRegions()
@@ -134,9 +142,11 @@ struct RegionList: View {
     }
 
     private var sourceAttribution: some View {
-        Text("Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency.")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(vm.attributionCountries) { country in Text(country.attribution) }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
     }
 
     private var localWarningsSection: some View {
@@ -225,21 +235,9 @@ struct RegionList: View {
         }
     }
 
-    private var norwaySection: some View {
-        Section(header: Text("Norway")) {
-            ForEach(vm.filteredRegions.filter { !vm.favorites.ids.contains($0.id) }) { region in
-                NavigationLink(value: region.id) {
-                    RegionRow(region: region)
-                }
-                .speechLocale(for: region.Id)
-                .listRowInsets(rowInsets)
-            }
-        }
-    }
-
-    private var swedenSection: some View {
-        Section(header: Text("Sweden")) {
-            ForEach(vm.filteredSwedenRegions.filter { !vm.favorites.ids.contains($0.id) }) { region in
+    private func countrySection(_ country: Country) -> some View {
+        Section(header: Text(country.name)) {
+            ForEach(vm.filteredRegions(in: country).filter { !vm.favorites.ids.contains($0.id) }) { region in
                 NavigationLink(value: region.id) {
                     RegionRow(region: region)
                 }
