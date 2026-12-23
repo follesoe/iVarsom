@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import Translation
 
@@ -8,6 +9,7 @@ struct RegionDetail: View {
     @State private var showWarningText = false
     @State private var translation = WarningTranslationModel()
     @State private var division: ColumnDivision?
+    @AppStorage("showRegionSiriTip") private var showSiriTip = true
     @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 340.0
 
     private var selectedWarning: AvalancheWarningDetailed? {
@@ -24,6 +26,7 @@ struct RegionDetail: View {
                 problemsColumn
             }
         }
+        .appEntityIdentifier(EntityIdentifier(for: RegionConfigOptionAppEntity.self, identifier: String(selectedRegion.id)))
         .onGeometryChange(for: ColumnDivision?.self) { proxy in
             proxy.verticalDivision(minimumInset: columnWidth)
         } action: { division = $0 }
@@ -88,6 +91,14 @@ struct RegionDetail: View {
                 WarningDayPicker(warnings: warnings, selectedWarningID: $selectedWarningID)
                     .padding()
             }
+            #if !targetEnvironment(macCatalyst)
+            if showSiriTip, let option = RegionOption.allOptions.first(where: { $0.id == selectedRegion.id }) {
+                SiriTipView(intent: GetAvalancheWarningIntent(region: RegionConfigOptionAppEntity(option)),
+                            isVisible: $showSiriTip)
+                    .id(option.id)
+                    .padding(.horizontal)
+            }
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

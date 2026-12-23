@@ -55,14 +55,21 @@ struct GetAvalancheWarningForDateIntent: AppIntent {
         "Get the avalanche forecast published for a day in Norway or Sweden, including past seasons.")
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Region", requestValueDialog: IntentDialog("Which region do you want the avalanche warning for?"))
+    @Parameter(
+        title: "Region",
+        description: "The official forecast area requested, such as Lyngen, or the current position if explicitly requested.",
+        requestValueDialog: IntentDialog("Which region do you want the avalanche warning for?"))
     var region: RegionConfigOptionAppEntity
 
-    @Parameter(title: "Date", kind: .date)
+    @Parameter(
+        title: "Date", description: "The requested calendar day in the forecast region, including past seasons.",
+        kind: .date)
     var date: Date?
 
     /// Filled by Siri phrases; Shortcuts shows the date instead.
-    @Parameter(title: "Earlier day")
+    @Parameter(
+        title: "Earlier day",
+        description: "An earlier weekday relative to the region. Leave empty when an explicit date is available.")
     var pastDay: PastForecastDay?
 
     static var parameterSummary: some ParameterSummary {
@@ -80,7 +87,7 @@ struct GetAvalancheWarningForDateIntent: AppIntent {
         let language = answerLanguage
         do {
             guard let id = Int(region.id) else { throw ForecastError.invalidRegion }
-            let regionID = try await ForecastRegionResolver.resolve(id, requestPermission: true)
+            let regionID = try await ForecastRegionResolver.resolveForIntent(id)
             let day: Date
             if let date {
                 day = ForecastLookup.regionDay(for: date, regionID: regionID)
@@ -105,7 +112,10 @@ struct GetFavoriteForecastsIntent: AppIntent {
     static let description = IntentDescription("Get published avalanche forecasts for your favorite regions.")
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Forecast day", default: .today)
+    @Parameter(
+        title: "Forecast day",
+        description: "Use current for the active bulletin, or tomorrow for the next calendar day in the region.",
+        default: .today)
     var day: ForecastDay
 
     static var parameterSummary: some ParameterSummary {
@@ -113,6 +123,10 @@ struct GetFavoriteForecastsIntent: AppIntent {
     }
 
     init() {}
+
+    init(day: ForecastDay) {
+        self.day = day
+    }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[AvalancheForecastEntity]> & ProvidesDialog & ShowsSnippetView {
@@ -123,18 +137,18 @@ struct GetFavoriteForecastsIntent: AppIntent {
         let lookup = ForecastLookup.live(language: language.forecastLanguage, reloadWidgets: false)
         let day = day
         typealias Outcome = (index: Int, regionID: Int, result: Swift.Result<ForecastLookup.Result, any Error>)
-        let outcomes = await withTaskGroup(of: Outcome?.self) { group in
+        let outcomes = await withTaskGroup(of: Outcome.self) { group in
             for (index, id) in favorites.enumerated() {
                 group.addTask {
-                    guard let regionID = await Self.regionID(for: id) else { return nil }
-                    do { return (index, regionID, .success(try await lookup.forecast(regionID: regionID, day: day))) }
-                    catch { return (index, regionID, .failure(error)) }
+                    var regionID = id
+                    do {
+                        regionID = try await Self.regionID(for: id)
+                        return (index, regionID, .success(try await lookup.forecast(regionID: regionID, day: day)))
+                    } catch { return (index, regionID, .failure(error)) }
                 }
             }
             var outcomes: [Outcome] = []
-            for await outcome in group {
-                if let outcome { outcomes.append(outcome) }
-            }
+            for await outcome in group { outcomes.append(outcome) }
             return outcomes.sorted { $0.index < $1.index }
         }
         try Task.checkCancellation()
@@ -152,7 +166,8 @@ struct GetFavoriteForecastsIntent: AppIntent {
         }
         func names(_ failures: [(regionID: Int, error: any Error)]) -> [String] {
             failures.compactMap { failure in
-                RegionOption.allOptions.first { $0.id == failure.regionID }?.name
+                if failure.regionID == RegionOption.currentPositionOption.id { return language.string("Current position") }
+                return RegionOption.allOptions.first { $0.id == failure.regionID }?.name
                     .replacingOccurrences(of: "\u{200B}", with: "")
             }
         }
@@ -166,20 +181,19 @@ struct GetFavoriteForecastsIntent: AppIntent {
         }
     }
 
-    /// The current-position favorite needs a location fix. Give up after a few
-    /// seconds and leave it out, rather than delaying or failing the answer.
-    private static func regionID(for favorite: Int) async -> Int? {
+    /// Bound the wait for a fix and report failures alongside named favorites.
+    private static func regionID(for favorite: Int) async throws -> Int {
         guard favorite == RegionOption.currentPositionOption.id else {
-            return try? await ForecastRegionResolver.resolve(favorite)
+            return try await ForecastRegionResolver.resolveForIntent(favorite)
         }
-        return await withTaskGroup(of: Int?.self) { group in
-            group.addTask { try? await ForecastRegionResolver.resolve(favorite) }
+        return try await withThrowingTaskGroup(of: Int.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await ForecastRegionResolver.resolveForIntent(favorite) }
             group.addTask {
-                try? await Task.sleep(for: .seconds(5))
-                return nil
+                try await Task.sleep(for: .seconds(5))
+                throw ForecastError.locationUnavailable
             }
-            let first = await group.next() ?? nil
-            group.cancelAll()
+            guard let first = try await group.next() else { throw ForecastError.locationUnavailable }
             return first
         }
     }

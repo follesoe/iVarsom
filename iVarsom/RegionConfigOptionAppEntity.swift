@@ -6,7 +6,8 @@ struct RegionConfigOptionAppEntity: AppEntity {
     var id: String
     var displayString: String
     
-    @Property(title: "Region Id")
+    @Property(title: "Region Id",
+              description: "The numeric identifier for a forecast region or the current location option.")
     var regionId: Int?
     
     // Display only: saved shortcuts refer to the type, not this name.
@@ -16,10 +17,31 @@ struct RegionConfigOptionAppEntity: AppEntity {
     var displayRepresentation: DisplayRepresentation {
         // Names contain zero-width spaces as line-break hints for the app; Siri
         // matches spoken names better without them.
-        DisplayRepresentation(title: "\(displayString.replacingOccurrences(of: "\u{200B}", with: ""))")
+        let name = displayString.replacingOccurrences(of: "\u{200B}", with: "")
+        return DisplayRepresentation(
+            title: "\(name)", synonyms: Self.aliases(for: id).map { "\($0)" })
     }
 
-    struct RegionConfigOptionAppEntityQuery: EntityStringQuery {
+    /// Only use aliases that identify a single official forecast region.
+    /// Share them between Siri's vocabulary and free-text entity queries.
+    static func aliases(for id: String) -> [String] {
+        switch id {
+        case String(RegionOption.currentPositionOption.id):
+            [String(localized: "My location"), String(localized: "Here")]
+        case "3003": ["Nordenskiold Land"]
+        case "3007": ["Vest Finnmark", "West Finnmark"]
+        case "3009": ["Nord Troms", "North Troms"]
+        case "3011": ["Tromso", "Tromsoe"]
+        case "3012": ["Sør Troms", "South Troms"]
+        case "3014": ["Lofoten", "Vesterålen"]
+        case "3024": ["Sunnmore"]
+        case "3035": ["Vest Telemark", "West Telemark"]
+        case "100002": ["Abisko", "Riksgränsfjällen", "Abisko Riksgränsfjällen"]
+        default: []
+        }
+    }
+
+    struct RegionConfigOptionAppEntityQuery: EntityStringQuery, EnumerableEntityQuery {
         func entities(for identifiers: [RegionConfigOptionAppEntity.ID]) async throws -> [RegionConfigOptionAppEntity] {
             // Restoring a saved current-position choice must not depend on the
             // current authorization state. Permission is checked on execution.
@@ -38,10 +60,25 @@ struct RegionConfigOptionAppEntity: AppEntity {
                     .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
                     .replacingOccurrences(of: "ø", with: "o")
                     .replacingOccurrences(of: "æ", with: "ae")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .split(whereSeparator: { $0.isWhitespace || $0.isPunctuation })
+                    .joined(separator: " ")
             }
-            let query = normalized(string)
-            return options.filter { query.isEmpty || normalized($0.name).contains(query) || String($0.id) == query }
+            let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return options }
+            let query = normalized(trimmed)
+            guard !query.isEmpty else { return [] }
+            let exact = options.filter {
+                String($0.id) == trimmed || normalized($0.name) == query
+                    || RegionConfigOptionAppEntity.aliases(for: String($0.id)).contains { normalized($0) == query }
+            }
+            // Keep all ambiguous results for disambiguation. Never select
+            // the first match or silently substitute a favorite region.
+            return exact.isEmpty ? options.filter { normalized($0.name).contains(query) } : exact
+        }
+
+        func allEntities() async throws -> [RegionConfigOptionAppEntity] {
+            // The current-position option is symbolic. Never index coordinates.
+            RegionOption.allOptions.map(RegionConfigOptionAppEntity.init)
         }
 
         func suggestedEntities() async throws -> [RegionConfigOptionAppEntity] {
@@ -55,17 +92,13 @@ struct RegionConfigOptionAppEntity: AppEntity {
     
     @MainActor
     static func allRegions() async -> [RegionConfigOptionAppEntity] {
-        let authorized = (try? await LocationManager().checkWidgetAuthorization()) ?? false
+        let manager = LocationManager()
+        let widget = Bundle.main.bundleURL.pathExtension == "appex"
+        let authorized = (try? await (widget ? manager.checkWidgetAuthorization() : manager.checkAuthorization())) ?? false
         let options = authorized ?
             RegionOption.allOptions : RegionOption.aRegions + RegionOption.swedenRegions
 
-        return favoritesFirst(options).map { region in
-            let option = RegionConfigOptionAppEntity(
-                id: "\(region.id)",
-                displayString: region.name)
-            option.regionId = region.id
-            return option
-        }
+        return favoritesFirst(options).map(RegionConfigOptionAppEntity.init)
     }
 
     /// Siri lists suggestions when it asks for a region; favorites come first.

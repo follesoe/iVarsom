@@ -33,7 +33,8 @@ struct OpenRegionIntent: OpenIntent {
     static let title: LocalizedStringResource = "Open avalanche forecast"
     static let description = IntentDescription("Open the full bulletin for a region or your current position.")
 
-    @Parameter(title: "Region") var target: RegionConfigOptionAppEntity
+    @Parameter(title: "Region", description: "The official forecast area requested, such as Lyngen, or the current position if explicitly requested.")
+    var target: RegionConfigOptionAppEntity
 
     static var parameterSummary: some ParameterSummary { Summary("Open forecast for \(\.$target)") }
 
@@ -42,9 +43,8 @@ struct OpenRegionIntent: OpenIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let regionID = Int(target.id), RegionOption.allOptions.contains(where: { $0.id == regionID }) else {
-            throw ForecastError.invalidRegion
-        }
+        guard let id = Int(target.id) else { throw ForecastError.invalidRegion }
+        let regionID = try await ForecastRegionResolver.resolveForIntent(id, openingApp: true)
         ForecastNavigation.shared.open(regionID: regionID)
         return .result()
     }

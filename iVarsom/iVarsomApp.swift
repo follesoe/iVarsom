@@ -59,6 +59,7 @@ private struct ContentView: View {
                 }
             }
         }
+        .modifier(ForecastShortcutUpdates(model: vm))
         // Presented from the root so a forecast chosen on the map stays over the
         // map when iPhone Duo folds or unfolds.
         .sheet(isPresented: mapDetailPresentation) { mapDetailSheet }

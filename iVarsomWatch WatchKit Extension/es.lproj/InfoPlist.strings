@@ -1,2 +1,7 @@
+"CFBundleName" = "Alertas de avalanchas";
+"CFBundleDisplayName" = "Alertas de avalanchas";
+"SIRI_ALTERNATE_NAME_1" = "Skredvarsel";
+"SIRI_ALTERNATE_NAME_2" = "Avalanche Forecast";
+
 "NSLocationWhenInUseUsageDescription" = "La app usa tu ubicación para mostrar la predicción de avalanchas de la región en la que te encuentras.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "La app usa tu ubicación para mostrar la predicción de avalanchas de la región en la que te encuentras.";

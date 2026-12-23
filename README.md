@@ -66,21 +66,19 @@ The app is also a learning exercise for myself to learn how to build and distrib
 
 ## Siri Shortcuts
 
-You can ask Siri for avalanche warnings using voice commands. The app supports both English and Norwegian phrases:
+In version 6.1, tap the waveform button on the Regions screen for examples in your app language. Use the app name shown in Shortcuts. The English name is **Avalanche Forecast** and the Swedish name is **Lavinvarning**. Older installations may show **Avalanche Warnings** or **Lavinprognoser**.
 
-**English:**
-- "Get avalanche warning in Skredvarsel"
-- "Avalanche warning from Skredvarsel"
-- "Get avalanche warning for Ofoten in Skredvarsel"
-- "What is the avalanche danger in Tromsø with Skredvarsel"
+| Language | Try saying |
+| --- | --- |
+| English | “Check Ofoten in Avalanche Forecast” |
+| English | “Read my local forecast in Avalanche Forecast” |
+| English | “Get tomorrow's forecast for my favorites in Avalanche Forecast” |
+| Norwegian | “Hva er skredfaren i Tromsø med Skredvarsel” |
+| Swedish | “Hämta lavinvarning i Lavinvarning” |
 
-**Norwegian:**
-- "Hent varsel i Skredvarsel"
-- "Varsel fra Skredvarsel"
-- "Hent varsel for Ofoten i Skredvarsel"
-- "Hva er skredfaren i Tromsø med Skredvarsel"
+To hear your local forecast hands-free, first allow location access in the app. Outside the forecast areas, ask for a named region. To use a shorter command, create a personal shortcut in Shortcuts, add **Get Avalanche Forecast**, select a region and name the shortcut **Mountain report**. Then try “Siri, Mountain report.”
 
-Siri will speak the danger level and warning text, and display a visual summary with the danger icon.
+See the [Siri and App Intents review](docs/siri-and-app-intents.md) for language support, forecast behavior and device tests.
 
 ## Video Demo
 
@@ -141,7 +139,7 @@ xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,varian
 xcodebuild build -scheme SkredvarselWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-Xcode 27.3 built the unsigned Release app without warnings using the iOS and watchOS 27.3 SDKs. The app, Watch app and both widgets still support OS 26. All 173 tests passed on both the iPhone 18 Pro simulator (iOS 27.2) and Mac Catalyst.
+Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 180 tests passed on both the iPhone 18 Pro Max simulator (iOS 27.2) and Mac Catalyst.
 
 ### Architecture
 

@@ -273,3 +273,31 @@
 "Region Id" = "ID de région";
 "Region unavailable" = "Région non disponible";
 "No selected region" = "Aucune région sélectionnée";
+
+/* Siri discovery and forecast actions */
+"Read local forecast" = "Lire le bulletin local";
+"Favorites tomorrow" = "Favoris de demain";
+"My location" = "Ma position";
+"Here" = "Ici";
+"Siri & Shortcuts" = "Siri et Raccourcis";
+"Try saying" = "Essayez de dire";
+"For a shorter voice command, save a forecast for your region in Shortcuts and give it a name you can say to Siri." = "Pour une commande vocale plus courte, enregistrez le bulletin de votre région dans Raccourcis et donnez-lui un nom que vous pourrez dire à Siri.";
+"The official forecast area requested, such as Lyngen, or the current position if explicitly requested." = "La zone de prévision demandée, par exemple Lyngen, ou la position actuelle sur demande explicite.";
+"Use current for the active bulletin, or tomorrow for the next calendar day in the region." = "Choisissez le bulletin en vigueur ou celui de demain selon la date locale de la région.";
+"The requested calendar day in the forecast region, including past seasons." = "La date demandée dans la région, y compris pour les saisons passées.";
+"An earlier weekday relative to the region. Leave empty when an explicit date is available." = "Un jour précédent dans la région. Laissez vide si une date précise est indiquée.";
+"Your location is outside the forecast areas. Choose a region by name." = "Vous êtes en dehors des zones de prévision. Indiquez le nom d’une région.";
+"Forecast source" = "Source du bulletin";
+"Allow location access in the app first, or ask for a region by name." = "Autorisez d’abord la localisation dans l’app ou indiquez le nom d’une région.";
+
+/* Siri descriptions for forecast and region properties */
+"The official name of the region covered by the avalanche forecast." = "Le nom officiel de la zone couverte par le bulletin d’avalanches.";
+"The local calendar day the bulletin describes in the forecast region." = "Le jour auquel se rapporte le bulletin selon la date locale de la zone de prévision.";
+"Avalanche danger from 1 (low) to 5 (very high). A missing rating means the danger is unknown." = "Risque d’avalanche de 1 (faible) à 5 (très fort). Si l’indice est absent, le risque est inconnu.";
+"The forecast provider’s summary of avalanche conditions and advice for this region." = "Le résumé des conditions avalancheuses et des conseils du service de prévision pour cette zone.";
+"The date and time the provider gives for the end of the bulletin’s validity." = "La date et l’heure de fin de validité du bulletin indiquées par le service de prévision.";
+"When the app retrieved this forecast. The provider may have published it earlier." = "Le moment où l’app a téléchargé ce bulletin. Le service de prévision peut l’avoir publié plus tôt.";
+"True when the app reports a saved copy. Include the download time when reading it aloud." = "Vrai lorsque l’app indique qu’il s’agit d’une copie enregistrée. Préciser la date et l’heure du téléchargement lors de la lecture à voix haute.";
+"The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger." = "Le message d’urgence du service de prévision, le cas échéant. Son absence ne signifie pas qu’il n’y a aucun risque d’avalanche.";
+"Link to the official avalanche bulletin for this region and date." = "Lien vers le bulletin d’avalanches officiel pour cette zone et cette date.";
+"The numeric identifier for a forecast region or the current location option." = "L’identifiant numérique d’une zone de prévision ou de l’option de position actuelle.";

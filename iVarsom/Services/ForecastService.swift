@@ -1,7 +1,7 @@
 import Foundation
 
 enum ForecastError: Error, LocalizedError {
-    case invalidRegion, locationRequired, locationUnavailable, unavailable, noForecast, noFavorites
+    case invalidRegion, locationRequired, locationUnavailable, outsideCoverage, unavailable, noForecast, noFavorites
 
     /// The `Localizable.strings` key of the description.
     var key: String {
@@ -9,6 +9,7 @@ enum ForecastError: Error, LocalizedError {
         case .invalidRegion: "Region unavailable"
         case .locationRequired: "Location access required"
         case .locationUnavailable: "Location unavailable"
+        case .outsideCoverage: "Your location is outside the forecast areas. Choose a region by name."
         case .unavailable: "Service unavailable"
         case .noForecast: "No forecast available for this day"
         case .noFavorites: "Add a favorite region in the app first."
@@ -74,20 +75,39 @@ actor ForecastService {
 
 enum ForecastRegionResolver {
     @MainActor
-    static func resolve(_ regionID: Int, requestPermission: Bool = false) async throws -> Int {
-        guard regionID == RegionOption.currentPositionOption.id else {
-            guard (RegionOption.aRegions + RegionOption.swedenRegions).contains(where: { $0.id == regionID }) else {
-                throw ForecastError.invalidRegion
-            }
-            return regionID
-        }
+    static func resolve(_ regionID: Int) async throws -> Int {
+        guard regionID == RegionOption.currentPositionOption.id else { return try namedRegion(regionID) }
         let manager = LocationManager()
-        let authorized = try await (requestPermission ? manager.checkAuthorization() : manager.checkWidgetAuthorization())
-        guard authorized else { throw ForecastError.locationRequired }
+        guard try await manager.checkWidgetAuthorization() else { throw ForecastError.locationRequired }
         guard let location = try await manager.updateLocation(),
               let feature = RegionGeoData.load()?.findNearestRegion(at: location) else {
             throw ForecastError.locationUnavailable
         }
+        return feature.id
+    }
+
+    private static func namedRegion(_ id: Int) throws -> Int {
+        guard RegionOption.allOptions.contains(where: { $0.id == id }) else { throw ForecastError.invalidRegion }
+        return id
+    }
+
+    /// Only an explicit foreground open can ask for permission. A voice request
+    /// for "here" must resolve inside coverage, even when another region is nearby.
+    @MainActor
+    static func resolveForIntent(_ regionID: Int, openingApp: Bool = false) async throws -> Int {
+        guard regionID == RegionOption.currentPositionOption.id else { return try namedRegion(regionID) }
+        return try await localRegion(using: LocationManager(), openingApp: openingApp)
+    }
+
+    @MainActor
+    static func localRegion(using manager: any LocationProviding, openingApp: Bool) async throws -> Int {
+        let authorized = try await (openingApp ? manager.requestPermission() : manager.checkAuthorization())
+        guard authorized else { throw ForecastError.locationRequired }
+        guard let location = try? await manager.updateLocation(), let data = RegionGeoData.load() else {
+            try Task.checkCancellation()
+            throw ForecastError.locationUnavailable
+        }
+        guard let feature = data.containingRegion(at: location) else { throw ForecastError.outsideCoverage }
         return feature.id
     }
 }

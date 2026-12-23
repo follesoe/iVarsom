@@ -13,7 +13,9 @@ extension AppIntent {
     /// Whether the person only hears the answer, for example on AirPods or in CarPlay (iOS 27).
     var isVoiceOnly: Bool {
         if #available(iOS 27, watchOS 27, *) { return systemContext.isVoiceOnly }
-        return false
+        // OS 26 doesn't tell us whether a screen is visible. Include the
+        // numeric level and saved timestamp so a spoken answer stands alone.
+        return true
     }
 }
 
@@ -135,13 +137,16 @@ struct ForecastAnswerError: LocalizedError {
 
 extension ForecastError {
     func worded(in language: ForecastAnswerLanguage) -> ForecastAnswerError {
-        ForecastAnswerError(error: self, errorDescription: language.string(key))
+        let message = self == .locationRequired
+            ? "Allow location access in the app first, or ask for a region by name." : key
+        return ForecastAnswerError(error: self, errorDescription: language.string(message))
     }
 
     /// One error for several regions that all failed. Only when every region
     /// has no bulletin is it "no forecast", so a failed connection isn't
     /// reported as a missing forecast.
     static func combining(_ errors: [any Error]) -> ForecastError {
+        if errors.count == 1, let error = errors.first as? ForecastError { return error }
         guard !errors.isEmpty, errors.allSatisfy({ ($0 as? ForecastError) == .noForecast }) else {
             return .unavailable
         }
@@ -238,6 +243,9 @@ enum ForecastAnswer {
                 $0.ValidFrom, regionID: $0.RegionId, now: now, locale: language.locale, midSentence: true)
         }
         let showsDays = Set(days).count > 1
+        if !showsDays, let day = days.first {
+            parts.append(day.firstUppercased + ".")
+        }
         for (warning, day) in zip(warnings, days).prefix(limit) {
             let danger = warning.DangerLevel.localizedName(in: language.bundle)
             let region = showsDays ? "\(warning.RegionName) (\(day))" : warning.RegionName

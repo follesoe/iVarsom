@@ -273,3 +273,31 @@
 "Region Id" = "Områdes-ID";
 "Region unavailable" = "Området är inte tillgängligt";
 "No selected region" = "Inget område valt";
+
+/* Siri discovery and forecast actions */
+"Read local forecast" = "Läs upp lokal prognos";
+"Favorites tomorrow" = "Favoriter i morgon";
+"My location" = "Min plats";
+"Here" = "Här";
+"Siri & Shortcuts" = "Siri och Genvägar";
+"Try saying" = "Prova att säga";
+"For a shorter voice command, save a forecast for your region in Shortcuts and give it a name you can say to Siri." = "För ett kortare röstkommando kan du spara prognosen för ditt område i Genvägar och ge den ett namn som du kan säga till Siri.";
+"The official forecast area requested, such as Lyngen, or the current position if explicitly requested." = "Det valda prognosområdet, till exempel Lyngen, eller aktuell plats om det uttryckligen efterfrågas.";
+"Use current for the active bulletin, or tomorrow for the next calendar day in the region." = "Välj aktuell för gällande prognos eller i morgon för nästa kalenderdag i området.";
+"The requested calendar day in the forecast region, including past seasons." = "Önskat datum i prognosområdet, även för tidigare säsonger.";
+"An earlier weekday relative to the region. Leave empty when an explicit date is available." = "En tidigare veckodag i området. Lämna tomt om datum anges.";
+"Your location is outside the forecast areas. Choose a region by name." = "Du är utanför prognosområdena. Välj ett område med namn.";
+"Forecast source" = "Prognoskälla";
+"Allow location access in the app first, or ask for a region by name." = "Tillåt platsåtkomst i appen först eller säg namnet på ett område.";
+
+/* Siri descriptions for forecast and region properties */
+"The official name of the region covered by the avalanche forecast." = "Det officiella namnet på området som lavinprognosen gäller för.";
+"The local calendar day the bulletin describes in the forecast region." = "Den lokala kalenderdag som prognosen avser i området.";
+"Avalanche danger from 1 (low) to 5 (very high). A missing rating means the danger is unknown." = "Lavinfara från 1 (liten) till 5 (mycket stor). Om farograden saknas är lavinfaran okänd.";
+"The forecast provider’s summary of avalanche conditions and advice for this region." = "Prognostjänstens sammanfattning av lavinförhållanden och råd för området.";
+"The date and time the provider gives for the end of the bulletin’s validity." = "Datum och klockslag då prognosen enligt prognostjänsten upphör att gälla.";
+"When the app retrieved this forecast. The provider may have published it earlier." = "När appen hämtade prognosen. Prognostjänsten kan ha publicerat den tidigare.";
+"True when the app reports a saved copy. Include the download time when reading it aloud." = "Sant när appen anger att prognosen är en sparad kopia. Ange hämtningstiden vid uppläsning.";
+"The provider’s emergency message, if issued. Its absence does not mean there is no avalanche danger." = "Prognostjänstens eventuella nödmeddelande. Det kan finnas lavinfara även om inget nödmeddelande har utfärdats.";
+"Link to the official avalanche bulletin for this region and date." = "Länk till den officiella lavinprognosen för området och datumet.";
+"The numeric identifier for a forecast region or the current location option." = "Den numeriska koden för ett prognosområde eller alternativet för aktuell plats.";

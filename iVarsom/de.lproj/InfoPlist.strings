@@ -1,7 +1,7 @@
-/* Bundle name */
 "CFBundleName" = "Lawinenwarnungen";
-
 "CFBundleDisplayName" = "Lawinenwarnungen";
+"SIRI_ALTERNATE_NAME_1" = "Skredvarsel";
+"SIRI_ALTERNATE_NAME_2" = "Avalanche Forecast";
 
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Die App verwendet deinen Standort, um die Lawinenvorhersage für die Region anzuzeigen, in der du dich befindest.";
 

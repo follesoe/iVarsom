@@ -276,7 +276,8 @@ struct ForecastLookupTests {
         #expect(ForecastError.combining([ForecastError.noForecast, ForecastError.noForecast]) == .noForecast)
         #expect(ForecastError.combining([ForecastError.noForecast, ForecastError.unavailable]) == .unavailable)
         #expect(ForecastError.combining([ForecastError.noForecast, URLError(.timedOut)]) == .unavailable)
-        // Only a current position without a location fix: nothing was asked.
+        #expect(ForecastError.combining([ForecastError.locationRequired]) == .locationRequired)
+        #expect(ForecastError.combining([ForecastError.outsideCoverage]) == .outsideCoverage)
         #expect(ForecastError.combining([]) == .unavailable)
     }
 
@@ -309,20 +310,21 @@ struct ForecastLookupTests {
             language: ForecastAnswerLanguage(requestLocale: Locale(identifier: "en-US")), now: saturday)
     }
 
-    @Test func favoritesSummarySaysDaysWhenRegionsDiffer() {
+    @Test func favoritesSummarySaysSharedDayOnceAndMixedDaysPerRegion() {
         var results = favorites(2)
-        #expect(summary(results).hasPrefix("Region 0: level 3, Considerable. Region 1: level 3"))
+        #expect(summary(results).hasPrefix("Today. Region 0: level 3, Considerable. Region 1: level 3"))
         // Sweden's current forecast after 18:00 is tomorrow's.
         var tomorrow = results[1].warning
         tomorrow.ValidFrom = saturday.addingTimeInterval(86400)
         results[1] = ForecastLookup.Result(warning: tomorrow, snapshot: results[1].snapshot, isCached: false)
         #expect(summary(results).hasPrefix("Region 0 (today): level 3, Considerable. Region 1 (tomorrow): level 3"))
+        #expect(summary([results[1]], isVoiceOnly: true).hasPrefix("Tomorrow. Region 1:"))
     }
 
     @Test func favoritesSummaryNamesRegionsWithoutAnAnswer() {
         let text = summary(favorites(1), failed: ["Lyngen", "Tromsø"], withoutForecast: ["Abisko"])
         #expect(text.hasPrefix(
-            "Couldn't load the forecast for Lyngen and Tromsø. No forecast for Abisko. Region 0: level 3"))
+            "Couldn't load the forecast for Lyngen and Tromsø. No forecast for Abisko. Today. Region 0: level 3"))
     }
 
     @Test func favoritesSummaryListsEmergenciesFirstAndLimitsLength() {
@@ -340,15 +342,15 @@ struct ForecastLookupTests {
 
     @Test func favoritesSummaryNamesSavedForecasts() {
         let some = favorites(3, cached: [1, 2])
-        #expect(summary(some).hasPrefix("Saved forecast: Region 1 and Region 2. Region 0:"))
+        #expect(summary(some).hasPrefix("Saved forecast: Region 1 and Region 2. Today. Region 0:"))
         // Without the snippet, say when: the oldest saved download, 13:00 in Oslo.
         let spoken = summary(some, isVoiceOnly: true)
         #expect(spoken.hasPrefix("Saved forecast from Saturday"))
         #expect(spoken.contains("1:00") || spoken.contains("13:00"))
-        #expect(spoken.contains(": Region 1 and Region 2. Region 0:"))
+        #expect(spoken.contains(": Region 1 and Region 2. Today. Region 0:"))
         // When all are saved, the regions go without saying.
         let all = favorites(2, cached: [0, 1])
-        #expect(summary(all).hasPrefix("Saved forecast. Region 0:"))
+        #expect(summary(all).hasPrefix("Saved forecast. Today. Region 0:"))
         #expect(summary(all, isVoiceOnly: true).hasPrefix("Saved forecast from Saturday"))
         #expect(!summary(all, isVoiceOnly: true).contains("Region 1 and"))
     }

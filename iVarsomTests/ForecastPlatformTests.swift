@@ -451,6 +451,138 @@ struct ServicePlatformTests {
 
 @Suite("Shortcuts and Watch relevance")
 struct IntentPlatformTests {
+    @Test("Installed app names, Siri aliases and shortcut tokens are localized together")
+    func localizedShortcutResources() throws {
+        let bundle = Bundle.main
+        let names = ["en": "Avalanche Forecast", "nb": "Skredvarsel", "sv": "Lavinvarning"]
+        let aliases = try #require(bundle.infoDictionary?["INAlternativeAppNames"] as? [[String: String]])
+        #expect(aliases.count == 2)
+        func table(_ name: String, _ locale: String) throws -> [String: String] {
+            let resources = try #require(bundle.resourceURL)
+            let url = resources.appendingPathComponent("\(locale).lproj/\(name).strings")
+            let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+            return try #require(plist as? [String: String])
+        }
+        let phrases = try table("AppShortcuts", "en")
+        #expect(phrases.count == 15)
+        for locale in bundle.localizations where locale != "Base" {
+            let info = try table("InfoPlist", locale)
+            let name = try #require(info["CFBundleDisplayName"])
+            if let expected = names[locale] { #expect(name == expected) }
+            let alternatives = aliases.compactMap { $0["INAlternativeAppName"] }.compactMap { info[$0] }
+            #expect(Set(alternatives + [name]).count == 3)
+            if locale == "en" { #expect(alternatives.contains("Avalanche Warnings")) }
+            if locale == "sv" { #expect(alternatives.contains("Lavinprognoser")) }
+
+            let translated = try table("AppShortcuts", locale)
+            #expect(Set(translated.keys) == Set(phrases.keys))
+            for (key, phrase) in translated {
+                for parameter in ["applicationName", "region", "target", "pastDay"] {
+                    let token = "$" + "{\(parameter)}"
+                    #expect(phrase.components(separatedBy: token).count == key.components(separatedBy: token).count,
+                            "Unexpected \(token) in \(locale) phrase \(phrase)")
+                }
+            }
+        }
+    }
+
+    @Test("Siri and typed searches resolve each spoken alias to its official region")
+    func spokenRegions() async throws {
+        let query = RegionConfigOptionAppEntity.defaultQuery
+        let regions = try await query.allEntities()
+        #expect(regions.map(\.id) == RegionOption.allOptions.map { String($0.id) })
+        for region in regions {
+            let aliases = RegionConfigOptionAppEntity.aliases(for: region.id)
+            #expect(region.displayRepresentation.synonyms.count == aliases.count)
+            for alias in aliases {
+                let matches = try await query.entities(matching: alias)
+                #expect(matches.map(\.id) == [region.id], "Unexpected match for \(alias)")
+            }
+        }
+        let abisko = try await query.entities(matching: "Abisko-Riksgransfjallen")
+        #expect(abisko.map(\.id) == ["100002"])
+        let ambiguous = try await query.entities(matching: "Troms")
+        #expect(ambiguous.count > 1)
+        let unknown = try await query.entities(matching: "Unknown mountain")
+        #expect(unknown.isEmpty)
+    }
+
+    @MainActor @Test("Spoken forecasts need prior permission and a region containing the location")
+    func spokenCoverage() async throws {
+        let manager = StubLocation()
+        await #expect(throws: ForecastError.locationRequired) {
+            try await ForecastRegionResolver.localRegion(using: manager, openingApp: false)
+        }
+        #expect(manager.permissionRequests == 0)
+        #expect(manager.locationRequests == 0)
+        manager.isAuthorized = true
+        manager.coordinate = Location2D(latitude: 69.65, longitude: 18.96)
+        let inside = try await ForecastRegionResolver.localRegion(using: manager, openingApp: false)
+        #expect(inside == 3011)
+        let outside = Location2D(latitude: 51.5, longitude: -0.12)
+        manager.coordinate = outside
+        #expect(RegionGeoData.load()?.findNearestRegion(at: outside) != nil)
+        await #expect(throws: ForecastError.outsideCoverage) {
+            try await ForecastRegionResolver.localRegion(using: manager, openingApp: true)
+        }
+        #expect(manager.permissionRequests == 1)
+    }
+
+    @Test("App Shortcuts keep existing actions and configure local readout and tomorrow's favorites")
+    func shortcutPresets() {
+        let current = RegionConfigOptionAppEntity(RegionOption.currentPositionOption)
+        let read = GetAvalancheWarningIntent(region: current)
+        #expect(read.region.id == current.id)
+        #expect(read.day == .today)
+        #expect(GetFavoriteForecastsIntent(day: .tomorrow).day == .tomorrow)
+        #expect(GetAvalancheWarningForDateIntent(pastDay: .yesterday).pastDay == .yesterday)
+        #expect(SkredvarselShortcuts.appShortcuts.count == 9)
+    }
+
+    @Test("All four actionable intents can be exposed to Siri AI on 27.3")
+    func forecastTools() {
+        if #available(iOS 27.3, *) {
+            let tools: [any ToolIntent.Type] = [
+                GetAvalancheWarningIntent.self, GetAvalancheWarningForDateIntent.self,
+                GetFavoriteForecastsIntent.self, OpenRegionIntent.self
+            ]
+            #expect(tools.count == 4)
+        }
+    }
+
+    @Test("Forecast and region properties retain their Shortcuts values and titles across OS versions")
+    func entityProperties() {
+        let warning = ForecastFixtures.warning()
+        let snapshot = ForecastFixtures.snapshot(warnings: [warning])
+        let forecast = AvalancheForecastEntity(warning: warning, snapshot: snapshot, isCached: false)
+        let region = RegionConfigOptionAppEntity(RegionOption(id: warning.RegionId, name: warning.RegionName))
+
+        #expect(region.regionId == warning.RegionId)
+        #expect(forecast.region == warning.RegionName)
+        #expect(forecast.forecastDate == warning.ValidFrom)
+        #expect(forecast.dangerLevel == 3)
+        #expect(forecast.summary == warning.MainText)
+        #expect(forecast.downloadedAt == snapshot.downloadedAt)
+        #expect(!forecast.isCached)
+        #expect(region.$regionId.title.key == "Region Id")
+        #expect(forecast.$region.title.key == "Region")
+        #expect(forecast.$validUntil.title.key == "Valid until")
+        #expect(forecast.$isCached.title.key == "Saved forecast")
+        #expect(forecast.$source.title.key == "Forecast source")
+    }
+
+    @Test("Forecast entities preserve the source and only active emergency text")
+    func forecastSourceAndEmergency() {
+        var warning = ForecastFixtures.warning()
+        warning.EmergencyWarning = "Not given"
+        let ordinary = AvalancheForecastEntity(warning: warning, snapshot: ForecastFixtures.snapshot(), isCached: false)
+        #expect(ordinary.emergencyWarning == nil)
+        #expect(ordinary.source == warning.VarsomUrl)
+        warning.EmergencyWarning = "Emergency bulletin"
+        let emergency = AvalancheForecastEntity(warning: warning, snapshot: ForecastFixtures.snapshot(), isCached: true)
+        #expect(emergency.emergencyWarning == "Emergency bulletin")
+    }
+
     @Test("An evening download can recommend tomorrow's already-published forecast")
     func eveningRelevance() {
         let now = ForecastFixtures.date(21, 20)

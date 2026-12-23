@@ -12,3 +12,9 @@
 "What was the avalanche danger in ${region} yesterday with ${applicationName}" = "Wie war die Lawinengefahr gestern in ${region} mit ${applicationName}";
 "What was the avalanche danger ${pastDay} with ${applicationName}" = "Wie war die Lawinengefahr ${pastDay} mit ${applicationName}";
 "Get an earlier avalanche warning for ${region} in ${applicationName}" = "Frühere Lawinenvorhersage für ${region} in ${applicationName} abrufen";
+
+/* Siri discovery and forecast actions */
+"Check ${region} in ${applicationName}" = "${region} in ${applicationName} prüfen";
+"Read my local forecast in ${applicationName}" = "Lies meine lokale Vorhersage in ${applicationName} vor";
+"Get tomorrow's forecast for my favorites in ${applicationName}" = "Rufe die Vorhersage für morgen für meine Favoriten in ${applicationName} ab";
+"Open ${target} in ${applicationName}" = "Öffne ${target} in ${applicationName}";
