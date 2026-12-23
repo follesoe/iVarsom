@@ -94,7 +94,7 @@ Join the [beta testing group on TestFlight](https://testflight.apple.com/join/8I
 
 ### Requirements
 
-- Xcode 27.2 (27B52; iOS 27.2 SDK; verified locally with Swift 6.4.2)
+- Xcode 27.3 (27C47) with the iOS 27.3 SDK and Swift 6.4.4
 - Swift 6 language mode
 - iOS 26+ / macOS 26+ / watchOS 26+
 
@@ -128,6 +128,9 @@ xcodebuild test -scheme Skredvarsel \
 The shared scheme runs deterministic Swift Testing tests and suppresses live app startup services in the unit-test host. Choose an installed simulator using `xcodebuild -showdestinations -scheme Skredvarsel` if the example device is unavailable. Tests use fixture responses, temporary caches and isolated preferences.
 
 ```bash
+# Release build for iPhone and iPad, including the Watch app and both widgets
+xcodebuild build -scheme Skredvarsel -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+
 # iOS/iPadOS app, watch app, and embedded widgets
 xcodebuild build -scheme Skredvarsel -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
@@ -138,7 +141,7 @@ xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,varian
 xcodebuild build -scheme SkredvarselWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-Verified on November 15, 2026 with Xcode 27.2 (27B52): all three Debug builds above passed without compiler warnings, and all 173 tests passed on both iPhone 18 Pro Simulator (iOS 27.2) and Mac Catalyst. After converting to the JSON project format, the same tests and Release archives for iOS (including watchOS) and Mac Catalyst also passed. Signing was disabled; distribution signing and export were not validated.
+Xcode 27.3 built the unsigned Release app without warnings using the iOS and watchOS 27.3 SDKs. The app, Watch app and both widgets still support OS 26. All 173 tests passed on both the iPhone 18 Pro simulator (iOS 27.2) and Mac Catalyst.
 
 ### Architecture
 
@@ -160,9 +163,9 @@ In the scheme's **Run → Arguments → Environment Variables**, set `SKREDVARSE
 
 ### Xcode Cloud
 
-`ci_scripts/ci_post_clone.sh` is an executable diagnostics-only hook. No dependency installation is needed. The shared `Skredvarsel` scheme includes the unit-test target and its isolated host configuration. The hosted workflow must have a Test action using that scheme, plus the desired build/archive actions and a compatible Xcode version (27.2 was verified locally; the iOS 27.1 SDK or later is required for the full iPhone Duo layout). Workflow selection and signing are configured in Xcode Cloud, outside this repository.
+`ci_scripts/ci_post_clone.sh` is an executable diagnostics-only hook. No dependency installation is needed. The hosted `Default` workflow runs on changes to `main` and can also be started manually. It archives iOS and Mac Catalyst for App Store Connect. The shared scheme includes the unit-test target and its isolated host configuration. Running these tests in Xcode Cloud requires a separate Test action, which the workflow currently lacks.
 
-Xcode Cloud must use Xcode 27 or later to read `project.xcproj`; Xcode 27.2 is the locally verified toolchain. The configuration format change does not change the Cloud project path (`Skredvarsel.xcodeproj`) or scheme (`Skredvarsel`).
+The workflow uses Xcode 27.3 (27C47), `Skredvarsel.xcodeproj` and the shared `Skredvarsel` scheme. The JSON project format requires Xcode 27 or later, and the full iPhone Duo layout requires the iOS 27.1 SDK or later.
 
 ### Fastlane
 

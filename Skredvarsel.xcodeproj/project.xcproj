@@ -1112,6 +1112,6 @@
     "VALIDATE_PRODUCT[config=Release]": "YES",
     "WATCHOS_DEPLOYMENT_TARGET": "26.0",
   },
-  "last-upgrade": "27.1",
-  "last-swift-update": "27.1",
+  "last-upgrade": "27.3",
+  "last-swift-update": "27.3",
 }
