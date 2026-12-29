@@ -1,6 +1,6 @@
 Se skredfaren i Norge, Sverige og Island med et blikk – på Hjem-skjermen, låseskjermen og Apple Watch.
 
-Les regionale skredvarsler fra Snøskredvarslingen (varsom.no), Naturvårdsverket i Sverige (lavinprognoser.se) og Islands meteorologiske institutt, Veðurstofa Íslands (gottvedur.is). Alle de fem varslingsregionene på Island er med.
+Les regionale skredvarsler fra Snøskredvarslingen (varsom.no), Naturvårdsverket i Sverige (lavinprognoser.se) og Islands meteorologiske institutt, Veðurstofa Íslands (vedur.is). Alle de fem varslingsregionene på Island er med.
 
 • Widgeter for Hjem-skjermen og låseskjermen med dagens eller morgendagens faregrad
 • App og komplikasjoner for Apple Watch

@@ -1,6 +1,6 @@
 Se lavinfaran i Sverige, Norge och Island med en blick – på hemskärmen, låsskärmen och Apple Watch.
 
-Läs regionala prognoser från Naturvårdsverket (lavinprognoser.se), Snøskredvarslingen i Norge (varsom.no) och Islands meteorologiska institut, Veðurstofa Íslands (gottvedur.is). Alla fem prognosområden på Island ingår.
+Läs regionala prognoser från Naturvårdsverket (lavinprognoser.se), Snøskredvarslingen i Norge (varsom.no) och Islands meteorologiska institut, Veðurstofa Íslands (vedur.is). Alla fem prognosområden på Island ingår.
 
 • Widgetar för hemskärmen och låsskärmen med dagens eller morgondagens faronivå
 • App och komplikationer för Apple Watch

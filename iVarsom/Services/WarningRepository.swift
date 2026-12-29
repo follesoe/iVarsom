@@ -106,20 +106,41 @@ actor WarningRepository: WarningRepositoryProviding {
         regionRequests[country] = requestID
         do {
             let regions: [RegionSummary]
+            var fresh = true
             switch country {
             case .norway: regions = try await norway.loadRegions(lang: language()).filter { $0.TypeName == "A" }
             case .sweden: regions = try await sweden.loadRegions(lang: language())
-            case .iceland: regions = try await iceland.loadRegions(lang: language())
+            case .iceland:
+                let result = try await iceland.loadRegions(lang: language())
+                regions = await restoringFailedRegions(in: result)
+                fresh = result.failedRegionIDs.isEmpty
             }
             try Task.checkCancellation()
             if regionRequests[country] == requestID { await cache?.saveRegions(regions, country: country) }
-            return (regions, true)
+            return (regions, fresh)
         } catch {
             try error.rethrowCancellation()
             let regions = await cache?.loadRegions(country: country)
             try Task.checkCancellation()
             return (regions, false)
         }
+    }
+
+    /// Fill gaps in a partial Iceland download from the saved catalog. Expired days
+    /// are dropped so an old danger level never sits beside current regions; without
+    /// usable saved data the region stays listed, with no danger level.
+    private func restoringFailedRegions(in result: IcelandRegions) async -> [RegionSummary] {
+        guard !result.failedRegionIDs.isEmpty else { return result.regions }
+        let saved = await cache?.loadRegions(country: .iceland) ?? []
+        let date = now()
+        let restored = RegionOption.icelandRegions.filter { result.failedRegionIDs.contains($0.id) }.map { option in
+            var region = saved.first { $0.id == option.id }
+                ?? RegionSummary(Id: option.id, Name: option.name, TypeName: "A", AvalancheWarningList: [])
+            region.AvalancheWarningList.removeAll { $0.validityEnd <= date }
+            return region
+        }
+        let regions = result.regions + restored
+        return RegionOption.icelandRegions.compactMap { option in regions.first { $0.id == option.id } }
     }
 
     func loadWarnings(_ request: WarningRequest, cachePolicy: WarningCachePolicy = .fallback) async throws

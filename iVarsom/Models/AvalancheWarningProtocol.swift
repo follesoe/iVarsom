@@ -44,7 +44,7 @@ extension AvalancheWarningProtocol {
         if Country.from(regionId: RegionId) == .iceland {
             let code = Country.icelandRegionCodes[RegionId] ?? ""
             let languagePath = LangKey == 4 ? "" : "en/"
-            return URL(string: "https://www.gottvedur.is/snjoflod/\(languagePath)svaedi/\(code)/")!
+            return URL(string: "https://www.vedur.is/snjoflod/\(languagePath)svaedi/\(code)/")!
         }
         if Country.from(regionId: RegionId) == .sweden {
             let slug = Country.swedishSlug(for: RegionId) ?? ""

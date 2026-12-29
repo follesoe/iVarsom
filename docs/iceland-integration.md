@@ -1,10 +1,14 @@
 # Iceland forecasts
 
-The Icelandic Meteorological Office (Veðurstofa Íslands, IMO) publishes the five regional forecasts at [gottvedur.is/snjoflod](https://www.gottvedur.is/snjoflod/en/). Skredvarsel reads the website's public JSON directly; no backend, account, MapTiler key or third-party dependency is required. These website endpoints have no verified external compatibility contract, so schema changes must fail a refresh rather than create plausible but incorrect forecasts.
+The Icelandic Meteorological Office (Veðurstofa Íslands, IMO) publishes the five regional forecasts at [vedur.is/snjoflod](https://www.vedur.is/snjoflod/en/). Skredvarsel reads the website's public JSON directly; no backend, account, MapTiler key or third-party dependency is required. These website endpoints have no verified external compatibility contract, so schema changes must fail a refresh rather than create plausible but incorrect forecasts.
 
 ## API and mapping
 
-`IcelandApiClient` requests `https://www.gottvedur.is/snjoflod/api/avalanche/forecast/details/{code}/?lang=en` (or `is`) with an identifying User-Agent and JSON Accept header. The five detail requests also supply the region catalog: the separate overview endpoint lacks publication timestamps. An empty object is the website's no-bulletin state; transport failures, malformed data, mismatched region IDs and unknown danger values are errors. A successful empty response clears old current forecasts through the existing shared-cache policy.
+`IcelandApiClient` requests `https://www.vedur.is/snjoflod/api/avalanche/forecast/details/{code}/?lang=en` (or `is`) with an identifying User-Agent and JSON Accept header. The five detail requests also supply the region catalog: the separate overview endpoint lacks publication timestamps. An empty object is the website's no-bulletin state; transport failures, malformed data, mismatched region IDs and unknown danger values are errors. A successful empty response clears old current forecasts through the existing shared-cache policy.
+
+IMO moved the site from `www.gottvedur.is` to `www.vedur.is` in December 2026. The old host redirects, and `iceland-regions.source.json` keeps the original addresses as provenance.
+
+Regions fail independently in the catalog. A failed region uses its saved days that have not expired, or stays listed without a danger level, while the other regions update. The catalog is then not marked fresh, so the next activation retries. If all five fail, the whole saved Iceland catalog is used as for other countries.
 
 | Persistent app ID | IMO code | Region |
 | --- | --- | --- |

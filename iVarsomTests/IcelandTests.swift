@@ -114,7 +114,7 @@ struct IcelandTests {
         #expect(problem.TriggerSenitivityPropagationDestuctiveSizeText.contains("Stærð 2 af 5"))
         #expect(problem.TriggerSenitivityPropagationDestuctiveSizeText.contains("Avoid loaded gullies."))
         #expect(value.textLanguageCode == "is")
-        #expect(value.VarsomUrl.absoluteString == "https://www.gottvedur.is/snjoflod/svaedi/TN/")
+        #expect(value.VarsomUrl.absoluteString == "https://www.vedur.is/snjoflod/svaedi/TN/")
     }
 
     @Test(arguments: ["Above", "Below"]) func numericElevationIsNotTreelineBased(height: String) throws {
@@ -133,6 +133,7 @@ struct IcelandTests {
         let client = IcelandApiClient(transport: transport, now: { date })
         let values = try await client.loadWarningsDetailed(lang: language, regionId: 200002, from: date, to: date)
         let request = try #require(await transport.requests.first)
+        #expect(request.url?.host() == "www.vedur.is")
         #expect(request.url?.query == (language == .icelandic ? "lang=is" : "lang=en"))
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
         #expect(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("Skredvarsel/") == true)
@@ -155,6 +156,74 @@ struct IcelandTests {
         await #expect(throws: (any Error).self) {
             try await client.loadWarningsDetailed(lang: .english, regionId: 200002, from: date, to: date)
         }
+    }
+
+    /// Answer each region's request with its own bulletin, except the given codes.
+    private func client(failing codes: Set<String>, error: (any Error)? = nil) -> IcelandApiClient {
+        let date = now
+        return IcelandApiClient(transport: StubTransport { request in
+            let code = request.url!.lastPathComponent
+            guard codes.contains(code) else {
+                return Data(Self.json.replacingOccurrences(of: "\"TN\"", with: "\"\(code)\"").utf8)
+            }
+            if let error { throw error }
+            return Data(Self.json.replacingOccurrences(of: "WindDrift", with: "ChangedContract")
+                .replacingOccurrences(of: "\"TN\"", with: "\"\(code)\"").utf8)
+        }, now: { date })
+    }
+
+    @Test func oneInvalidRegionKeepsTheOtherFour() async throws {
+        let result = try await client(failing: ["SV"]).loadRegions(lang: .english)
+        #expect(result.regions.map(\.id) == [200001, 200002, 200005, 200003])
+        #expect(result.regions.allSatisfy { !$0.AvalancheWarningList.isEmpty })
+        #expect(result.failedRegionIDs == [200004])
+        #expect(try await client(failing: []).loadRegions(lang: .english).failedRegionIDs.isEmpty)
+    }
+
+    @Test func regionCatalogFailsWhenEveryRegionFailsOrIsCancelled() async {
+        let all = Set(Country.icelandRegionCodes.values)
+        await #expect(throws: IcelandApiClient.APIError.self) { try await client(failing: all).loadRegions(lang: .english) }
+        await #expect(throws: CancellationError.self) {
+            try await client(failing: ["SV"], error: URLError(.cancelled)).loadRegions(lang: .english)
+        }
+    }
+
+    @MainActor @Test func failedRegionUsesOnlyUnexpiredSavedDaysAndStaysListed() async throws {
+        let directory = TemporaryDirectory()
+        let cache = CacheService(directory: directory.url)
+        let today = ForecastSelection.calendar(regionID: 200004).startOfDay(for: now)
+        func region(_ id: Int, days: [Int], danger: DangerLevel) -> RegionSummary {
+            var region = Fixtures.region(id)
+            region.AvalancheWarningList = days.map {
+                Fixtures.warning(id, date: today.addingTimeInterval(Double($0) * 86400), danger: danger).summary
+            }
+            return region
+        }
+        await cache.saveRegions([region(200004, days: [-1, 0], danger: .level4),
+                                 region(200001, days: [0], danger: .level4)], country: .iceland)
+        let iceland = StubIcelandClient(), date = now
+        iceland.regions = .success([region(200001, days: [0], danger: .level2)])
+        iceland.failedRegionIDs = [200004, 200005]
+        let repository = WarningRepository(norway: StubNorwayClient(), sweden: StubSwedenClient(), iceland: iceland,
+                                           cache: cache, language: { .english }, now: { date })
+
+        let catalog = try await repository.loadRegions()
+        #expect(!catalog.isEntirelyFresh)
+        #expect(catalog.iceland.map(\.id) == [200004, 200001, 200005])
+        // The saved day still in effect remains; yesterday's level does not.
+        #expect(catalog.iceland[0].AvalancheWarningList.map(\.ValidFrom) == [today])
+        #expect(catalog.iceland[0].AvalancheWarningList.map(\.DangerLevel) == [.level4])
+        #expect(catalog.iceland[1].AvalancheWarningList.map(\.DangerLevel) == [.level2])
+        // Never saved: listed by its official name, without a danger level.
+        #expect(catalog.iceland[2].Name == "Eyjafjörður, innanverður")
+        #expect(catalog.iceland[2].AvalancheWarningList.isEmpty)
+        // The merged catalog is saved, so a later total failure keeps every region.
+        iceland.regions = .failure(TestFailure.offline)
+        #expect(try await repository.loadRegions().iceland.map(\.id) == [200004, 200001, 200005])
+
+        iceland.regions = .success([region(200001, days: [0], danger: .level2)])
+        iceland.failedRegionIDs = []
+        #expect(try await repository.loadRegions().isEntirelyFresh)
     }
 
     @Test func bundledPolygonsMatchEveryIcelandRegion() throws {

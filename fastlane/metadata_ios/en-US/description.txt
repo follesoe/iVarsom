@@ -1,6 +1,6 @@
 Check the avalanche danger in Norway, Sweden and Iceland at a glance — on your Home Screen, Lock Screen and Apple Watch.
 
-Read regional forecasts from the Norwegian Avalanche Warning Service (varsom.no), the Swedish Environmental Protection Agency (lavinprognoser.se) and the Icelandic Meteorological Office, Veðurstofa Íslands (gottvedur.is). Iceland coverage includes all five forecast regions.
+Read regional forecasts from the Norwegian Avalanche Warning Service (varsom.no), the Swedish Environmental Protection Agency (lavinprognoser.se) and the Icelandic Meteorological Office, Veðurstofa Íslands (vedur.is). Iceland coverage includes all five forecast regions.
 
 • Home Screen and Lock Screen widgets with today’s or tomorrow’s danger level
 • Apple Watch app and complications

@@ -2,7 +2,7 @@
 
 # Skredvarsel
 
-The Skredvarsel (Avalanche warning) app is an iOS, iPadOS, and macOS application that provides daily avalanche warnings from the [Norwegian Avalanche Warning Service API](http://api.nve.no/doc/snoeskredvarsel/), [Swedish Avalanche Warning Service (lavinprognoser.se)](https://www.lavinprognoser.se/), and the [Icelandic Meteorological Office](https://www.gottvedur.is/snjoflod/en/).
+The Skredvarsel (Avalanche warning) app is an iOS, iPadOS, and macOS application that provides daily avalanche warnings from the [Norwegian Avalanche Warning Service API](http://api.nve.no/doc/snoeskredvarsel/), [Swedish Avalanche Warning Service (lavinprognoser.se)](https://www.lavinprognoser.se/), and the [Icelandic Meteorological Office](https://www.vedur.is/snjoflod/en/).
 
 The main feature of the app is a set of beautiful widgets that can be added to the home screen on iOS and iPadOS, or the notification center on macOS. It is not intended to replace the official [Varsom Regobs app](https://apps.apple.com/us/app/varsom-regobs/id1450501601), but rather complement it with an app taking full advantage of the Apple platforms. Hence the code name iVarsom.
 

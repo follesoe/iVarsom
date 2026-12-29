@@ -8,13 +8,14 @@ enum TestFailure: Error { case offline }
 @MainActor
 final class StubIcelandClient: IcelandAPIProviding {
     var regions: Result<[RegionSummary], any Error> = .success([])
+    var failedRegionIDs: Set<Int> = []
     var detailed: (Int) async throws -> [AvalancheWarningDetailed] = { [Fixtures.warning($0)] }
     private(set) var requestedLanguages: [VarsomApiClient.Language] = []
     private(set) var requestedRegionIDs: [Int] = []
 
-    func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary] {
+    func loadRegions(lang: VarsomApiClient.Language) async throws -> IcelandRegions {
         requestedLanguages.append(lang)
-        return try regions.get()
+        return IcelandRegions(regions: try regions.get(), failedRegionIDs: failedRegionIDs)
     }
 
     func loadWarningsDetailed(lang: VarsomApiClient.Language, regionId: Int, from: Date, to: Date) async throws

@@ -1,6 +1,6 @@
 Check the avalanche danger in Norway, Sweden and Iceland at a glance, right on your Mac desktop.
 
-Read regional forecasts from the Norwegian Avalanche Warning Service (varsom.no), the Swedish Environmental Protection Agency (lavinprognoser.se) and the Icelandic Meteorological Office, Veðurstofa Íslands (gottvedur.is). Iceland coverage includes all five forecast regions.
+Read regional forecasts from the Norwegian Avalanche Warning Service (varsom.no), the Swedish Environmental Protection Agency (lavinprognoser.se) and the Icelandic Meteorological Office, Veðurstofa Íslands (vedur.is). Iceland coverage includes all five forecast regions.
 
 • Desktop and Notification Center widgets with today’s or tomorrow’s danger level
 • Choose which countries appear in region lists, maps and widget suggestions

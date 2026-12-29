@@ -1,6 +1,6 @@
 Se skredfaren i Norge, Sverige og Island med et blikk, rett på skrivebordet på Macen.
 
-Les regionale skredvarsler fra Snøskredvarslingen (varsom.no), Naturvårdsverket i Sverige (lavinprognoser.se) og Islands meteorologiske institutt, Veðurstofa Íslands (gottvedur.is). Alle de fem varslingsregionene på Island er med.
+Les regionale skredvarsler fra Snøskredvarslingen (varsom.no), Naturvårdsverket i Sverige (lavinprognoser.se) og Islands meteorologiske institutt, Veðurstofa Íslands (vedur.is). Alle de fem varslingsregionene på Island er med.
 
 • Widgeter for skrivebordet og Varslingssenter med dagens eller morgendagens faregrad
 • Velg hvilke land som vises i regionlister, kart og widgetforslag

@@ -1,7 +1,15 @@
 import Foundation
 
+/// Each region is a separate request, so some can fail while others are current.
+/// A region without a bulletin is a success with an empty warning list.
+struct IcelandRegions: Sendable {
+    var regions: [RegionSummary]
+    var failedRegionIDs: Set<Int> = []
+}
+
 protocol IcelandAPIProviding: Sendable {
-    func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary]
+    /// Throws only when every region fails.
+    func loadRegions(lang: VarsomApiClient.Language) async throws -> IcelandRegions
     func loadWarningsDetailed(lang: VarsomApiClient.Language, regionId: Int, from: Date, to: Date) async throws
         -> [AvalancheWarningDetailed]
 }
@@ -17,25 +25,39 @@ actor IcelandApiClient: IcelandAPIProviding {
         self.now = now
     }
 
-    func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary] {
+    func loadRegions(lang: VarsomApiClient.Language) async throws -> IcelandRegions {
         // The overview has no publication time. Read the five bulletins to avoid
         // inventing freshness/validity for region rows and map colors.
         let date = now()
-        return try await withThrowingTaskGroup(of: RegionSummary.self) { group in
+        return try await withThrowingTaskGroup(of: (Int, Result<RegionSummary, any Error>).self) { group in
             for region in RegionOption.icelandRegions {
                 group.addTask {
-                    let calendar = ForecastSelection.calendar(regionID: region.id)
-                    let warnings = try await self.loadWarningsDetailed(
-                        lang: lang, regionId: region.id, from: calendar.startOfDay(for: date),
-                        to: calendar.date(byAdding: .day, value: 2, to: date)!)
-                    return RegionSummary(Id: region.id, Name: region.name, TypeName: "A",
-                                         AvalancheWarningList: warnings.map(\.summary))
+                    do {
+                        let calendar = ForecastSelection.calendar(regionID: region.id)
+                        let warnings = try await self.loadWarningsDetailed(
+                            lang: lang, regionId: region.id, from: calendar.startOfDay(for: date),
+                            to: calendar.date(byAdding: .day, value: 2, to: date)!)
+                        return (region.id, .success(RegionSummary(
+                            Id: region.id, Name: region.name, TypeName: "A",
+                            AvalancheWarningList: warnings.map(\.summary))))
+                    } catch {
+                        try error.rethrowCancellation()
+                        return (region.id, .failure(error))
+                    }
                 }
             }
-            var result: [RegionSummary] = []
-            for try await region in group { result.append(region) }
+            var loaded: [Int: RegionSummary] = [:]
+            var failures: [Int: any Error] = [:]
+            for try await (id, result) in group {
+                switch result {
+                case .success(let region): loaded[id] = region
+                case .failure(let error): failures[id] = error
+                }
+            }
             try Task.checkCancellation()
-            return RegionOption.icelandRegions.compactMap { option in result.first { $0.id == option.id } }
+            if loaded.isEmpty, let error = failures.values.first { throw error }
+            return IcelandRegions(regions: RegionOption.icelandRegions.compactMap { loaded[$0.id] },
+                                  failedRegionIDs: Set(failures.keys))
         }
     }
 
@@ -44,11 +66,11 @@ actor IcelandApiClient: IcelandAPIProviding {
     {
         guard let code = Country.icelandRegionCodes[regionId] else { throw APIError.invalidRegion }
         let language = lang == .icelandic ? "is" : "en"
-        let url = URL(string: "https://www.gottvedur.is/snjoflod/api/avalanche/forecast/details/\(code)/?lang=\(language)")!
+        let url = URL(string: "https://www.vedur.is/snjoflod/api/avalanche/forecast/details/\(code)/?lang=\(language)")!
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Skredvarsel/6.0 (Apple platforms; github.com/follesoe/iVarsom)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Skredvarsel/6.1 (Apple platforms; github.com/follesoe/iVarsom)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await transport.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw APIError.requestFailed }
         try Task.checkCancellation()
