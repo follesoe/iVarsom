@@ -3,6 +3,7 @@
 Prepared on 30 November 2026 from `codex/iceland-support` (application code at
 `2befd7d`). The release copy covers Iceland's five forecast regions, Icelandic
 interface support, country preferences and unavailable-forecast widget messages.
+The Iceland work and this package were merged to `main` on 29 December 2026.
 
 ## Copy and locales
 
@@ -69,14 +70,15 @@ not upload a binary. Re-running it is intended to synchronize the draft assets.
 
 ## Remaining release work
 
-- Review and merge the Iceland implementation PR and these release assets.
+- Retake the screenshots after the planned UX round, following the
+  [screenshot plan](screenshot-plan.md).
 - Produce distribution builds through Xcode Cloud. The app, Watch app and both
   widget extensions now have marketing version 6.1; Xcode Cloud assigns build numbers.
 - Verify the distribution builds on TestFlight, including Iceland regions,
   language selection, country settings, widgets and Apple Watch.
 - Attach the approved 6.1 builds to the iOS and Mac drafts and submit for review.
 
-The release scripts do not commit changes, merge the PR, or submit the app.
+The release scripts do not commit changes or submit the app.
 
 ## Upload verification
 

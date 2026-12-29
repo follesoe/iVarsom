@@ -6,21 +6,24 @@ struct ShareableWarningView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 0) {
-                ForecastSummaryCard(warning: warning)
-                if warning.hasActiveEmergencyWarning,
-                   let emergencyWarning = warning.EmergencyWarning {
-                    EmergencyWarningBanner(message: emergencyWarning, textLanguageCode: warning.textLanguageCode)
+            // A split region shows every part, as the forecast page does.
+            ForEach(warning.forecasts) { forecast in
+                VStack(spacing: 0) {
+                    ForecastSummaryCard(warning: forecast, part: forecast.Part)
+                    if forecast.hasActiveEmergencyWarning,
+                       let emergencyWarning = forecast.EmergencyWarning {
+                        EmergencyWarningBanner(message: emergencyWarning, textLanguageCode: forecast.textLanguageCode)
+                    }
                 }
-            }
-            .cornerRadius(10)
-            .padding(includeProblems ? [.horizontal, .top] : .all)
+                .cornerRadius(10)
+                .padding(includeProblems ? [.horizontal, .top] : .all)
 
-            if includeProblems, let problems = warning.AvalancheProblems, !problems.isEmpty {
-                VStack(alignment: .leading) {
-                    ForEach(problems) { problem in
-                        AvalancheProblemView(problem: problem, textLanguageCode: warning.textLanguageCode)
-                            .padding()
+                if includeProblems, let problems = forecast.AvalancheProblems, !problems.isEmpty {
+                    VStack(alignment: .leading) {
+                        ForEach(problems) { problem in
+                            AvalancheProblemView(problem: problem, textLanguageCode: forecast.textLanguageCode)
+                                .padding()
+                        }
                     }
                 }
             }

@@ -59,6 +59,15 @@ struct PresentationTests {
         #expect(WarningTranslationModel.sourceTexts(for: warning) == [warning.MainText, "Emergency"])
     }
 
+    @Test func translationCoversEveryPartOfASplitRegion() {
+        var west = Fixtures.warning(1), east = Fixtures.warning(2), region = Fixtures.warning(3)
+        west.MainText = "West text"
+        east.MainText = ""
+        region.MainText = "West: West text"
+        region.Parts = [west, east]
+        #expect(WarningTranslationModel.sourceTexts(for: region) == ["West text"])
+    }
+
     @Test func regionNamesWithSlashesRemainSingleExportFiles() throws {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { _ in }
         let item = try #require(ShareImage(image: image, filename: "Abisko/Riksgränsfjällen.png"))

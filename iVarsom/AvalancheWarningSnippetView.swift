@@ -13,13 +13,16 @@ struct AvalancheWarningSnippetView: View {
                 DangerIcon(dangerLevel: warning.DangerLevel)
                     .frame(width: 36, height: 36)
 
-                Text(warning.RegionName)
+                Text(warning.displayName)
                     .font(.footnote.bold())
                     .multilineTextAlignment(.center)
 
                 Text(LocalizedStringKey(warning.DangerLevelName))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                if let parts = warning.partsText {
+                    parts.font(.caption2).accessibilityLabel(warning.partsAccessibilityLabel ?? "")
+                }
                 Text(warning.ValidFrom, style: .date).font(.caption2)
                 if isCached { Text("Saved forecast").font(.caption2) }
             }
@@ -30,12 +33,15 @@ struct AvalancheWarningSnippetView: View {
                     .frame(width: 60, height: 60)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(warning.RegionName)
+                    Text(warning.displayName)
                         .font(.headline)
 
                     Text(LocalizedStringKey(warning.DangerLevelName))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if let parts = warning.partsText {
+                        parts.font(.subheadline).accessibilityLabel(warning.partsAccessibilityLabel ?? "")
+                    }
 
                     Text(warning.ValidFrom, style: .date)
                         .font(.caption2)

@@ -135,7 +135,8 @@ enum Country: String, CaseIterable, Codable, Sendable, Identifiable {
         3: "sodra_jamtlandsfjallen",
         7: "vastra_harjedalsfjallen",
         8: "kebnekaisefjallen",
-        9: "sodra_lapplandsfjallen"
+        9: "sodra_lapplandsfjallen",
+        24: "skacker-och-offerdal"
     ]
 
     static func from(regionId: Int) -> Country {

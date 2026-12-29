@@ -37,6 +37,7 @@ struct RegionConfigOptionAppEntity: AppEntity {
         case "3024": ["Sunnmore"]
         case "3035": ["Vest Telemark", "West Telemark"]
         case "100002": ["Abisko", "Riksgränsfjällen", "Abisko Riksgränsfjällen"]
+        case "100024": ["Skäckerfjällen", "Offerdalsfjällen"]
         case "200001": ["Vestfirðir", "Vestfirdir"]
         case "200002": ["Tröllaskagi", "Trollaskagi"]
         case "200003": ["Austfirdir"]

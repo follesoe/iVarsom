@@ -3,6 +3,8 @@ import SwiftUI
 struct RegionDetailContainer: View {
     let region: RegionSummary?
     @Bindable var detail: WarningDetailModel
+    var firstPartID: Int? = nil
+    var localPartID: Int? = nil
     var isFavorite = false
     var showsActions = false
     var toggleFavorite: () -> Void = {}
@@ -43,7 +45,8 @@ struct RegionDetailContainer: View {
                     RegionDetail(
                         selectedRegion: selectedRegion,
                         selectedWarningID: $detail.selectedWarningID,
-                        warnings: detail.warnings
+                        warnings: detail.warnings,
+                        firstPartID: firstPartID, localPartID: localPartID
                     )
                 }
             } else {

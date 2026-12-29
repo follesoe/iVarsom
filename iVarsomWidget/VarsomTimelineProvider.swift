@@ -71,8 +71,9 @@ struct Provider: AppIntentTimelineProvider {
     private func loadTimeline(for configuration: SelectRegion) async -> Timeline<WarningEntry> {
         let now = Date.current
         do {
-            let resolvedID = try await ForecastRegionResolver.resolve(regionId(for: configuration))
-            let loaded = try await ForecastService().load(regionID: resolvedID)
+            let location = try await ForecastRegionResolver.resolve(regionId(for: configuration))
+            let loaded = try await ForecastService().load(regionID: location.regionID)
+                .forecast(inPart: location.partID)
             return createTimeline(loaded: loaded, configuration: configuration, now: now)
         } catch {
             let entry = errorEntry(errorMessage: error.localizedDescription, configuration: configuration, date: now)

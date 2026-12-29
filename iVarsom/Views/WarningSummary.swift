@@ -5,12 +5,24 @@ import SwiftUI
 struct ForecastSummaryCard: View {
     let warning: any AvalancheWarningProtocol
     var showsRegionName = true
+    /// The part of a split region that the bulletin covers.
+    var part: ForecastPart? = nil
+    /// Whether the person is in that part.
+    var isCurrentPosition = false
     var translatedTexts: [String: String] = [:]
     var translatedLanguageCode: String? = nil
     @ScaledMetric(relativeTo: .title) private var symbolSize = 44.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            // Above the level, so that the two cards of a split region are told
+            // apart before their levels are read.
+            if let part {
+                ForecastPartHeading(
+                    part: part, regionID: warning.RegionId, textLanguageCode: warning.textLanguageCode,
+                    isCurrentPosition: isCurrentPosition)
+                    .padding([.horizontal, .top])
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     dangerSymbol
@@ -60,6 +72,38 @@ struct ForecastSummaryCard: View {
     }
 }
 
+/// The name of a part of a split region, and the places in it.
+struct ForecastPartHeading: View {
+    let part: ForecastPart
+    let regionID: Int
+    let textLanguageCode: String
+    var isCurrentPosition = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(part.name)
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .speechLocale(textLanguageCode)
+                if isCurrentPosition {
+                    Image(systemName: "location.fill")
+                        .font(.subheadline)
+                        .accessibilityLabel(Text("Current position"))
+                        .accessibilityRemoveTraits(.isImage)
+                }
+            }
+            if let places = part.places {
+                Text(places)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .speechLocale(for: regionID)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct WarningSummary: View {
     var warning: any AvalancheWarningProtocol
     var mainTextFont: Font = .body
@@ -102,6 +146,16 @@ struct WarningSummary: View {
                     .minimumScaleFactor(0.85)
                     .layoutPriority(1)
                     .speechLocale(for: warning.RegionId)
+                // Marks the person's own part. The text for a whole split region
+                // starts with these levels instead.
+                if warning.Part != nil, let parts = (warning as? AvalancheWarningSimple)?.partsText {
+                    parts
+                        .font(.caption2)
+                        .foregroundColor(textColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .layoutPriority(1)
+                }
                 Text(translatedTexts[warning.MainText] ?? warning.MainText)
                     .font(mainTextFont)
                     .foregroundColor(textColor)

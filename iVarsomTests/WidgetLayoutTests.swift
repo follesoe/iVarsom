@@ -52,6 +52,8 @@ struct WidgetLayoutTests {
             ("forecast", WidgetPreviewFixtures.entry()),
             ("emergency-cached", WidgetPreviewFixtures.longText),
             ("iceland-cached", WidgetPreviewFixtures.iceland),
+            ("split-cached", WidgetPreviewFixtures.split),
+            ("split-local", WidgetPreviewFixtures.localPart),
             ("unavailable", WidgetPreviewFixtures.unavailable),
         ] {
             let gutter = 24

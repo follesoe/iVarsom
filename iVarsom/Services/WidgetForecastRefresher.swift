@@ -19,7 +19,7 @@ enum WidgetForecastRefresher {
         var resolved = Set<Int>()
         for id in ids {
             guard !Task.isCancelled else { return }
-            if let regionID = try? await ForecastRegionResolver.resolve(id) { resolved.insert(regionID) }
+            if let location = try? await ForecastRegionResolver.resolve(id) { resolved.insert(location.regionID) }
         }
         await withTaskGroup(of: Void.self) { group in
             var remaining = Array(resolved).makeIterator()

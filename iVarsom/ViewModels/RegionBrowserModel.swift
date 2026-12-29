@@ -7,8 +7,13 @@ final class RegionBrowserModel {
     private(set) var state: LoadState<RegionCatalog> = .idle
     var searchTerm = ""
     var selectedRegionID: Int? {
-        didSet { detail.selectRegion(selectedRegionID) }
+        didSet {
+            chosenPartID = nil
+            detail.selectRegion(selectedRegionID)
+        }
     }
+    /// The part of the selected region that was chosen on the map.
+    private var chosenPartID: Int?
     let detail: WarningDetailModel
     let location: RegionLocationModel
     let favorites: FavoritesService
@@ -66,6 +71,19 @@ final class RegionBrowserModel {
     }
     var selectedRegion: RegionSummary? {
         selectedRegionID.flatMap(region)
+    }
+
+    /// The part of the selected region that the person is in.
+    var localPartID: Int? {
+        guard let local = location.forecastLocation, local.regionID == selectedRegionID else { return nil }
+        return local.partID
+    }
+    /// The part to show first when the selected region is split.
+    var firstPartID: Int? { chosenPartID ?? localPartID }
+
+    func select(_ area: ForecastMapArea) {
+        selectedRegionID = area.region.id
+        chosenPartID = area.part?.id
     }
 
     private func region(id: Int) -> RegionSummary? {

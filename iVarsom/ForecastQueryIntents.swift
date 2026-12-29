@@ -87,7 +87,8 @@ struct GetAvalancheWarningForDateIntent: AppIntent {
         let language = answerLanguage
         do {
             guard let id = Int(region.id) else { throw ForecastError.invalidRegion }
-            let regionID = try await ForecastRegionResolver.resolveForIntent(id)
+            let location = try await ForecastRegionResolver.resolveForIntent(id)
+            let regionID = location.regionID
             let day: Date
             if let date {
                 day = ForecastLookup.regionDay(for: date, regionID: regionID)
@@ -98,7 +99,7 @@ struct GetAvalancheWarningForDateIntent: AppIntent {
                 day = ForecastLookup.regionDay(for: requested, regionID: regionID)
             }
             let result = try await ForecastLookup.live(language: language.forecastLanguage)
-                .forecast(regionID: regionID, on: day)
+                .forecast(at: location, on: day)
             return result.intentResult(isVoiceOnly: isVoiceOnly, language: language)
         } catch let error as ForecastError {
             throw error.worded(in: language)
@@ -142,8 +143,9 @@ struct GetFavoriteForecastsIntent: AppIntent {
                 group.addTask {
                     var regionID = id
                     do {
-                        regionID = try await Self.regionID(for: id)
-                        return (index, regionID, .success(try await lookup.forecast(regionID: regionID, day: day)))
+                        let location = try await Self.location(for: id)
+                        regionID = location.regionID
+                        return (index, regionID, .success(try await lookup.forecast(at: location, day: day)))
                     } catch { return (index, regionID, .failure(error)) }
                 }
             }
@@ -182,11 +184,11 @@ struct GetFavoriteForecastsIntent: AppIntent {
     }
 
     /// Bound the wait for a fix and report failures alongside named favorites.
-    private static func regionID(for favorite: Int) async throws -> Int {
+    private static func location(for favorite: Int) async throws -> ForecastLocation {
         guard favorite == RegionOption.currentPositionOption.id else {
             return try await ForecastRegionResolver.resolveForIntent(favorite)
         }
-        return try await withThrowingTaskGroup(of: Int.self) { group in
+        return try await withThrowingTaskGroup(of: ForecastLocation.self) { group in
             defer { group.cancelAll() }
             group.addTask { try await ForecastRegionResolver.resolveForIntent(favorite) }
             group.addTask {
@@ -220,11 +222,16 @@ struct FavoriteForecastsSnippetView: View {
                     DangerIcon(dangerLevel: warning.DangerLevel)
                         .frame(width: 32, height: 32)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(warning.RegionName)
+                        Text(warning.displayName)
                             .font(.headline)
                         Text(verbatim: "\(warning.DangerLevel.localizedName) · \(day(of: warning))")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        if let parts = warning.partsText {
+                            parts
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         if result.isCached {
                             HStack(spacing: 4) {
                                 Image(systemName: "clock.arrow.circlepath")
@@ -256,8 +263,9 @@ struct FavoriteForecastsSnippetView: View {
 
     private func rowLabel(for result: ForecastLookup.Result) -> String {
         let warning = result.warning
-        var label = "\(warning.RegionName), \(day(of: warning, midSentence: true)), "
+        var label = "\(warning.displayName), \(day(of: warning, midSentence: true)), "
             + String(localized: "Danger level \(warning.DangerLevel.description), \(warning.DangerLevel.localizedName)")
+        if let parts = warning.partsAccessibilityLabel { label += ", \(parts)" }
         if warning.hasActiveEmergencyWarning { label += ", " + String(localized: "Emergency warning") }
         if result.isCached {
             let downloaded = result.snapshot.downloadedAt.formatted(Self.downloadFormat)

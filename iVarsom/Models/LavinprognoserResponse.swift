@@ -20,6 +20,10 @@ enum LavinprognoserResponse {
         let risk: Int
         let url: String
         let riskText: String?
+        /// Place names in the area, such as "Åre, Storulvån, Sylarna".
+        var areas: String? = nil
+        /// The parts of a region that is split for the day; otherwise null or empty.
+        var areaSubPageLinks: [AreaPageLink]? = nil
     }
 
     struct DetailResponse: Codable {
@@ -29,12 +33,16 @@ enum LavinprognoserResponse {
     struct DetailContent: Codable {
         /// Null for a day without a bulletin, such as before the archive starts.
         let forecast: LavinForecast?
+        /// The parts of a split region. Each has a page with its own bulletin,
+        /// and the region's own `forecast` is then null.
+        let subForecastPageLinks: [AreaPageLink]?
 
         init(from decoder: any Decoder) throws {
             // The key must be present, so a changed response isn't mistaken
             // for a day without a bulletin.
             let container = try decoder.container(keyedBy: CodingKeys.self)
             forecast = try container.decode(LavinForecast?.self, forKey: .forecast)
+            subForecastPageLinks = try container.decodeIfPresent([AreaPageLink].self, forKey: .subForecastPageLinks)
         }
     }
 

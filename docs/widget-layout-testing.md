@@ -4,7 +4,7 @@ The widget content is shared with the app module so `WidgetLayoutTests` renders
 the shipping views, without compiling production sources into the test target.
 `WarningWidgetView` supplies WidgetKit's read-only family to `WarningWidgetContent`.
 
-Run the render checks with Xcode 27.2:
+Run the render checks with Xcode 27.3:
 
 ```sh
 xcodebuild test -project Skredvarsel.xcodeproj -scheme Skredvarsel \
@@ -17,9 +17,10 @@ xcrun xcresulttool export attachments --path build/widget-layout.xcresult \
 
 The matrix covers every iOS widget family, including extra-large portrait,
 small and modern phone canvases, default text settings, and enlarged text in
-all eight supported UI locales (396 renders). Each
+all eight supported UI locales (594 renders). Each
 canvas renders a long forecast, a long Swedish name with a saved forecast and
-emergency message, an Icelandic name with a saved forecast, and an unavailable
+emergency message, an Icelandic name with a saved forecast, a split Swedish
+region chosen by name and one for the current position, and an unavailable
 forecast. Each image has a transparent gutter: the test fails if content draws
 outside the widget bounds. PNG attachments are retained for visual review.
 These are layout checks, not exact-pixel snapshots tied to an OS font version.
@@ -35,6 +36,7 @@ corner complication. Native previews are needed to inspect the surrounding
 watch face, curved labels, Lock Screen, tinted mode, and StandBy presentation;
 the image renderer tests the content, not those system-owned surfaces.
 
-Select the corresponding widget extension scheme when opening native previews.
+The project shares only the `Skredvarsel` scheme. If a native preview needs a widget
+extension scheme, create a local one in **Product → Scheme → Manage Schemes**.
 If Live mode stalls while preparing a simulator, Selectable mode can still
 render the native widget presentation and each timeline entry for inspection.

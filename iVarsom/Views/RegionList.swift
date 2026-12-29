@@ -78,10 +78,10 @@ struct RegionList: View {
                         AvalancheMapView(
                             regions: vm.visibleRegions, searchTerm: vm.searchTerm,
                             locate: locate,
-                            onRegionSelected: { region in
+                            onAreaSelected: { area in
                                 // A sheet beside the map where supported; otherwise
                                 // the forecast replaces the map in this column.
-                                vm.selectedRegionID = region.id
+                                vm.select(area)
                                 browser.showMapDetail(isRegular: true)
                             },
                             cameraPosition: $cameraPosition
@@ -202,6 +202,7 @@ struct RegionList: View {
     private var selectedRegionDetail: some View {
         RegionDetailContainer(
             region: vm.selectedRegion, detail: vm.detail,
+            firstPartID: vm.firstPartID, localPartID: vm.localPartID,
             isFavorite: vm.isSelectedRegionFavorite,
             showsActions: true, toggleFavorite: vm.toggleSelectedRegionFavorite)
     }

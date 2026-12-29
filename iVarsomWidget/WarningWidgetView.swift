@@ -93,6 +93,12 @@ struct SmallWarningWidgetView: View {
                     .font(.system(size: 18, weight: .bold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
+                if let parts = entry.currentWarning.partsText {
+                    parts
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .foregroundStyle(textColor)
             .fixedSize(horizontal: false, vertical: true)

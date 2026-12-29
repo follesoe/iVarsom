@@ -16,11 +16,8 @@ iVarsom (App Store name: "Skredvarsel") is a SwiftUI app providing Norwegian, Sw
 ## Build Commands
 
 ```bash
-# Build for iOS Simulator
+# Build for iOS Simulator (also builds the Watch app and widgets; there is no separate Watch scheme)
 xcodebuild build -scheme Skredvarsel -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest'
-
-# Build watch app
-xcodebuild build -scheme SkredvarselWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 12 (46mm),OS=latest'
 
 # Run tests
 xcodebuild test -scheme Skredvarsel -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=latest'
@@ -75,6 +72,12 @@ The app uses focused observable presentation models with protocols at service bo
 - Older requests cannot overwrite newer cached data for the same region
 - LavinprognoserResponse and LavinprognoserMapper separate wire data and pure conversion from HTTP
 
+**Split Swedish regions** (`Models/AvalancheWarningSimple.swift`, `Models/RegionGeoData.swift`):
+- The Swedish provider can split a region into two parts for a day, each with its own level. The app keeps one warning per region and day, with the parts in `Parts`
+- A region chosen by name uses the highest level. Current position uses the person's own part through `ForecastLocation` and `forecast(inPart:)`; use these rather than a region ID alone when a position is involved
+- Maps draw `mapAreas(for:at:)`, not `features`, so that a split region shows each part's level
+- Part borders are features with a `parent` in `regions.geojson`. Regenerate the file with `scripts/download_regions.py`
+
 **Previews** (`ViewModels/PreviewModels.swift`):
 - Use the real browser with fixture services and separate preview preferences
 - Never start location or network services
@@ -101,7 +104,7 @@ See [docs/iphone-duo.md](docs/iphone-duo.md) for resizable layouts and iPhone Du
 
 URL schemes:
 - iOS: `no.follesoe.iVarsom://region?id={regionId}`
-- watchOS: `no.follesoe.iVarsom.watchkitapp://region?id={regionId}`
+- watchOS: `no.follesoe.iVarsom.watchkitapp://region?id={regionId}`, used only by the complications. The Watch app does not register the scheme, so `simctl openurl` fails
 
 ## Localization
 
