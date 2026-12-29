@@ -12,6 +12,7 @@ The app is also a learning exercise for myself to learn how to build and distrib
 
 - Avalanche warnings for **Norway**, **Sweden** and **Iceland**
 - Interactive map view showing all regions colored by danger level (iOS and watchOS)
+- Separate forecasts for each part of a Swedish region on days when the provider splits it, on the map, in the forecast and for your current position
 - Favorite regions with iCloud sync across devices
 - Home screen and lock screen widgets
 - watchOS app with complications
@@ -131,17 +132,16 @@ The shared scheme runs deterministic Swift Testing tests and suppresses live app
 # Release build for iPhone and iPad, including the Watch app and both widgets
 xcodebuild build -scheme Skredvarsel -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
-# iOS/iPadOS app, watch app, and embedded widgets
+# iOS/iPadOS app, watch app with its complications, and embedded widgets
 xcodebuild build -scheme Skredvarsel -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
 # macOS via Mac Catalyst, including its widget
 xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,variant=Mac Catalyst' CODE_SIGNING_ALLOWED=NO
-
-# watchOS app and complication extension
-xcodebuild build -scheme SkredvarselWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
 ```
 
-Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 210 tests passed on both the iPhone 18 Pro Max simulator (iOS 27.2) and Mac Catalyst.
+`Skredvarsel` is the only scheme. It has no watchOS destination; building it for iOS also builds the Watch app, in the `Debug-watchsimulator` products folder for a simulator build.
+
+Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 237 tests passed on both the iPhone 18 Pro simulator (iOS 27.3) and Mac Catalyst.
 
 ### Architecture
 
@@ -149,7 +149,9 @@ Each window owns a `RegionBrowserModel`, with separate observable models for war
 
 View tasks own asynchronous loading and cancellation. Selection uses IDs, and loading states carry their results. See the [modernization review](docs/modernization.md) for decisions, test coverage and remaining device checks, and [CLAUDE.md](CLAUDE.md) for repository guidance.
 
-See [Iceland integration](docs/iceland-integration.md) for the API, geometry provenance, date handling, historical limitations and country preferences.
+See [Iceland integration](docs/iceland-integration.md) for the API, geometry provenance, date handling, historical limitations and country preferences, and [platform integration](docs/platform-integration.md#forecast-freshness-and-downloads) for Swedish regions that are split into parts.
+
+`python3 scripts/download_regions.py` refreshes the bundled Norwegian and Swedish region borders, including the Swedish parts, and keeps the Icelandic ones.
 
 ### Platform integration
 
@@ -200,7 +202,7 @@ fastlane ios download_metadata
 
 ## Privacy
 
-The app collects no user data. Location is used only to find your local avalanche region (3km accuracy) and is not stored or transmitted beyond the initial API query. See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
+The app collects no user data. Location (3km accuracy) is used only to find your local avalanche region. The app matches it to the bundled region borders on your device, then requests the forecast by region; coordinates are neither stored nor sent to the forecast providers. See [PRIVACY.md](PRIVACY.md) for the full privacy policy.
 
 ## License
 

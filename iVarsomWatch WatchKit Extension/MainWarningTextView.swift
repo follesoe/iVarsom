@@ -7,6 +7,11 @@ struct MainWarningTextView: View {
         ScrollView {
             let pubTime = selectedWarning.PublishTime.formatted(date: .abbreviated, time: .shortened)
             VStack(alignment: .leading, spacing: 16) {
+                if let part = selectedWarning.Part {
+                    Text(part.name)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if selectedWarning.hasActiveEmergencyWarning, let emergencyWarning = selectedWarning.EmergencyWarning {
                     HStack {
                         Image(systemName: "exclamationmark.circle.fill")

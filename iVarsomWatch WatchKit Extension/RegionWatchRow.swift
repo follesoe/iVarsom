@@ -13,6 +13,13 @@ struct RegionWatchRow: View {
         RegionOption.getName(id: warning.RegionId, def: warning.RegionName)
     }
 
+    private var spokenName: String { warning.Part.map { "\(regionName), \($0.name)" } ?? regionName }
+
+    private var accessibilityValue: String {
+        [warning.partsAccessibilityLabel, isLocalRegion ? String(localized: "Current position") : nil]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -31,13 +38,20 @@ struct RegionWatchRow: View {
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            // The icon shows the highest level in a split region, or the level
+            // where the person is.
+            if let parts = warning.partsText {
+                parts
+                    .font(.caption2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(12)
         .foregroundStyle(textColor)
         .background(warning.DangerLevel.color.gradient)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(regionName), \(warning.formattedForecastDate(.dateTime.weekday(.wide))), \(String(localized: "Danger level \(warning.DangerLevel.description), \(warning.DangerLevel.localizedName)"))")
-        .accessibilityValue(isLocalRegion ? String(localized: "Current position") : "")
+        .accessibilityLabel("\(spokenName), \(warning.formattedForecastDate(.dateTime.weekday(.wide))), \(String(localized: "Danger level \(warning.DangerLevel.description), \(warning.DangerLevel.localizedName)"))")
+        .accessibilityValue(accessibilityValue)
     }
 }
 

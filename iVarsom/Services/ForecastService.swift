@@ -22,6 +22,16 @@ enum ForecastError: Error, LocalizedError {
 struct LoadedForecast: Sendable {
     let snapshot: ForecastSnapshot
     let isCached: Bool
+
+    /// The forecast for a person in the part. The shared store keeps whole regions.
+    func forecast(inPart partID: Int?) -> LoadedForecast {
+        LoadedForecast(
+            snapshot: ForecastSnapshot(
+                regionID: snapshot.regionID, language: snapshot.language,
+                requestStartedAt: snapshot.requestStartedAt, downloadedAt: snapshot.downloadedAt,
+                warnings: snapshot.warnings.map { $0.forecast(inPart: partID) }),
+            isCached: isCached)
+    }
 }
 
 /// Shared by widgets and Shortcuts. Never falls back to a different region or
@@ -75,39 +85,39 @@ actor ForecastService {
 
 enum ForecastRegionResolver {
     @MainActor
-    static func resolve(_ regionID: Int) async throws -> Int {
+    static func resolve(_ regionID: Int) async throws -> ForecastLocation {
         guard regionID == RegionOption.currentPositionOption.id else { return try namedRegion(regionID) }
         let manager = LocationManager()
         guard try await manager.checkWidgetAuthorization() else { throw ForecastError.locationRequired }
         guard let location = try await manager.updateLocation(),
-              let feature = RegionGeoData.load()?.findNearestRegion(at: location) else {
+              let nearest = RegionGeoData.load()?.nearestLocation(at: location) else {
             throw ForecastError.locationUnavailable
         }
-        return feature.id
+        return nearest
     }
 
-    private static func namedRegion(_ id: Int) throws -> Int {
+    private static func namedRegion(_ id: Int) throws -> ForecastLocation {
         guard RegionOption.regions.contains(where: { $0.id == id }) else { throw ForecastError.invalidRegion }
-        return id
+        return ForecastLocation(regionID: id)
     }
 
     /// Only an explicit foreground open can ask for permission. A voice request
     /// for "here" must resolve inside coverage, even when another region is nearby.
     @MainActor
-    static func resolveForIntent(_ regionID: Int, openingApp: Bool = false) async throws -> Int {
+    static func resolveForIntent(_ regionID: Int, openingApp: Bool = false) async throws -> ForecastLocation {
         guard regionID == RegionOption.currentPositionOption.id else { return try namedRegion(regionID) }
         return try await localRegion(using: LocationManager(), openingApp: openingApp)
     }
 
     @MainActor
-    static func localRegion(using manager: any LocationProviding, openingApp: Bool) async throws -> Int {
+    static func localRegion(using manager: any LocationProviding, openingApp: Bool) async throws -> ForecastLocation {
         let authorized = try await (openingApp ? manager.requestPermission() : manager.checkAuthorization())
         guard authorized else { throw ForecastError.locationRequired }
         guard let location = try? await manager.updateLocation(), let data = RegionGeoData.load() else {
             try Task.checkCancellation()
             throw ForecastError.locationUnavailable
         }
-        guard let feature = data.containingRegion(at: location) else { throw ForecastError.outsideCoverage }
-        return feature.id
+        guard let containing = data.containingLocation(at: location) else { throw ForecastError.outsideCoverage }
+        return containing
     }
 }

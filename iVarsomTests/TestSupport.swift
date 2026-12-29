@@ -46,6 +46,30 @@ enum Fixtures {
             NextWarningTime: date.addingTimeInterval(86400), PublishTime: date, MainText: "Test warning", LangKey: 1)
     }
 
+    /// Södra Jämtlandsfjällen on a day it is split, with the higher level in the west.
+    static func splitWarning(
+        west: DangerLevel = .level3, east: DangerLevel = .level1, date: Date = date
+    ) -> AvalancheWarningDetailed {
+        var region = warning(100003, date: date, danger: max(west, east))
+        region.RegionName = "Södra Jämtlandsfjällen"
+        region.MainText = "Both parts"
+        region.Parts = [(100012, "West", west), (100014, "East", east)].map { id, name, level in
+            var part = region
+            part.RegId = 500_000 + id
+            part.DangerLevel = level
+            part.MainText = "\(name) text"
+            part.Part = ForecastPart(
+                id: id, name: name, places: nil, url: URL(string: "https://www.lavinprognoser.se/\(name)/"))
+            return part
+        }
+        return region
+    }
+
+    static func splitRegion() -> RegionSummary {
+        RegionSummary(
+            Id: 100003, Name: "Södra Jämtlandsfjällen", TypeName: "A", AvalancheWarningList: [splitWarning().summary])
+    }
+
     static func json<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .formatted(Formatter.varsomDate)
@@ -57,6 +81,11 @@ enum Fixtures {
         encoder.dateEncodingStrategy = .formatted(Formatter.varsomAPIDate)
         return try encoder.encode(value)
     }
+}
+
+extension AvalancheWarningSimple {
+    /// What `partsText` shows, without the location symbol.
+    var partLevels: [String]? { Parts?.map { "\($0.Part?.shortName ?? "") \($0.DangerLevel.description)" } }
 }
 
 final class TemporaryDirectory: Sendable {
@@ -77,10 +106,15 @@ final class TestPreferences {
 
 actor StubTransport: HTTPTransport {
     private(set) var requests: [URLRequest] = []
-    let status: Int
+    let status: @Sendable (URLRequest) -> Int
     let body: @Sendable (URLRequest) throws -> Data
 
     init(status: Int = 200, body: @escaping @Sendable (URLRequest) throws -> Data) {
+        self.init(statusFor: { _ in status }, body: body)
+    }
+
+    init(statusFor status: @escaping @Sendable (URLRequest) -> Int,
+         body: @escaping @Sendable (URLRequest) throws -> Data) {
         self.status = status
         self.body = body
     }
@@ -89,7 +123,7 @@ actor StubTransport: HTTPTransport {
         requests.append(request)
         return (
             try body(request),
-            HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+            HTTPURLResponse(url: request.url!, statusCode: status(request), httpVersion: nil, headerFields: nil)!
         )
     }
 }

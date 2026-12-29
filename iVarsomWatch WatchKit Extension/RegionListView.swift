@@ -38,22 +38,17 @@ struct RegionListView: View {
                             showAddRegion = true
                         } label: {
                             Label("Add Region", systemImage: "plus")
-                                .frame(maxWidth: .infinity)
                         }
                         NavigationLink {
                             AvalancheWatchMapView(
                                 regions: vm.visibleRegions,
-                                selectRegion: { vm.selectedRegionID = $0.id },
+                                selectArea: { vm.select($0) },
                                 locate: {
                                     await vm.location.refresh(regions: vm.allRegions, requestPermission: true)
                                     return vm.location.coordinate
                                 })
                         } label: {
-                            HStack {
-                                Spacer()
-                                Label("Map", systemImage: "map")
-                                Spacer()
-                            }
+                            Label("Map", systemImage: "map")
                         }
                         NavigationLink {
                             CountrySettingsView(preferences: vm.countryPreferences)
@@ -71,7 +66,8 @@ struct RegionListView: View {
                     loadingState: vm.detail.state.phase,
                     selectedRegion: selectedRegion,
                     selectedWarning: vm.detail.selectedWarning,
-                    warnings: vm.detail.warnings)
+                    warnings: vm.detail.warnings,
+                    firstPartID: vm.firstPartID, localPartID: vm.localPartID)
             } else {
                 Text("No selected region")
             }

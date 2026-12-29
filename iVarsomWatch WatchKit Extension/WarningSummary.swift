@@ -2,11 +2,36 @@ import SwiftUI
 
 struct WarningSummary: View {
     var selectedWarning: AvalancheWarningDetailed
+    /// Whether the person is in the part of a split region that this covers.
+    var isCurrentPosition = false
     @ScaledMetric(relativeTo: .title2) private var symbolSize = 36.0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if let part = selectedWarning.Part {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(part.name)
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
+                                .speechLocale(selectedWarning.textLanguageCode)
+                            if isCurrentPosition {
+                                Image(systemName: "location.fill")
+                                    .font(.caption2)
+                                    .accessibilityLabel(Text("Current position"))
+                                    .accessibilityRemoveTraits(.isImage)
+                            }
+                        }
+                        if let places = part.places {
+                            Text(places)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .speechLocale(for: selectedWarning.RegionId)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         DangerIcon(dangerLevel: selectedWarning.DangerLevel)

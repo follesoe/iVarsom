@@ -8,8 +8,13 @@ struct RegionRow: View {
     private var dangerLevelsSummary: String {
         region.AvalancheWarningList.map { warning in
             let day = warning.formattedForecastDate(.dateTime.weekday(.wide))
-            return "\(day) \(warning.DangerLevel.localizedName)"
+            return "\(day) \(warning.partsAccessibilityLabel ?? warning.DangerLevel.localizedName)"
         }.joined(separator: ", ")
+    }
+
+    /// Includes the part of a split region that the person is in.
+    private var spokenName: String {
+        region.AvalancheWarningList.first?.Part.map { "\(region.Name), \($0.name)" } ?? region.Name
     }
 
     var body: some View {
@@ -17,9 +22,18 @@ struct RegionRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            Text(region.Name)
-                .font(.body)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(region.Name)
+                    .font(.body)
+                // The badge shows the highest level in a split region, or the
+                // level where the person is.
+                if let parts = region.AvalancheWarningList.first?.partsText {
+                    parts
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     ForEach(region.AvalancheWarningList) { warning in
@@ -43,7 +57,7 @@ struct RegionRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(region.Name), \(dangerLevelsSummary)")
+        .accessibilityLabel("\(spokenName), \(dangerLevelsSummary)")
     }
 
     private func dayLabel(for warning: AvalancheWarningSimple) -> some View {

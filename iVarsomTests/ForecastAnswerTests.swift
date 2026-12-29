@@ -183,6 +183,35 @@ struct ForecastLookupTests {
         }
     }
 
+    @Test func currentPositionAnswersWithThePersonsOwnPart() async throws {
+        let now = day(21, hour: 12)
+        sweden.detailed = { _ in [Fixtures.splitWarning(date: day(21, hour: 8))] }
+        let (lookup, store) = lookup(now: now)
+        let named = try await lookup.forecast(at: ForecastLocation(regionID: 100003), day: .today)
+        #expect(named.warning.DangerLevel == .level3)
+        #expect(named.warning.displayName == "Södra Jämtlandsfjällen")
+
+        let local = try await lookup.forecast(at: ForecastLocation(regionID: 100003, partID: 100014), day: .today)
+        #expect(local.warning.DangerLevel == .level1)
+        #expect(local.warning.MainText == "East text")
+        #expect(local.warning.partLevels == ["West 3", "East 1"])
+        let text = ForecastAnswer.dialog(
+            for: local.warning, downloadedAt: now, isCached: false, isVoiceOnly: true,
+            language: ForecastAnswerLanguage(requestLocale: Locale(identifier: "en-US")), now: now)
+        #expect(text.contains("Södra Jämtlandsfjällen, East for "))
+        #expect(text.contains("level 1, Low."))
+
+        // Shortcuts can look up a part's forecast again in the saved region.
+        let query = AvalancheForecastEntity.Query(store: store, now: { now }) { _ in lookup.repository }
+        for result in [named, local] {
+            let entity = AvalancheForecastEntity(warning: result.warning, snapshot: result.snapshot, isCached: false)
+            let found = try #require(try await query.entities(for: [entity.id]).first)
+            #expect(found.region == result.warning.displayName)
+            #expect(found.dangerLevel == entity.dangerLevel)
+            #expect(found.source == entity.source)
+        }
+    }
+
     /// Today's Swedish bulletin has a request of its own, which can fail after
     /// 18:00 while tomorrow's loads. That failure isn't a missing bulletin.
     @Test func todayMissingFromCurrentForecastIsAskedForByDate() async throws {
@@ -319,6 +348,23 @@ struct ForecastLookupTests {
         results[1] = ForecastLookup.Result(warning: tomorrow, snapshot: results[1].snapshot, isCached: false)
         #expect(summary(results).hasPrefix("Region 0 (today): level 3, Considerable. Region 1 (tomorrow): level 3"))
         #expect(summary([results[1]], isVoiceOnly: true).hasPrefix("Tomorrow. Region 1:"))
+    }
+
+    @Test func favoritesSummaryGivesTheLevelInEachPartOfASplitRegion() {
+        var results = favorites(2)
+        var split = results[0].warning
+        split.Parts = Fixtures.splitWarning(east: .unknown).summary.Parts
+        results[0] = ForecastLookup.Result(warning: split, snapshot: results[0].snapshot, isCached: false)
+        #expect(summary(results).hasPrefix(
+            "Today. Region 0, West: level 3, Considerable. Region 0, East: Not assessed. Region 1: level 3"))
+
+        // The person's own part comes first and is marked.
+        split.Parts = Fixtures.splitWarning(date: saturday).summary.Parts
+        results[0] = ForecastLookup.Result(
+            warning: split.forecast(inPart: 100014), snapshot: results[0].snapshot, isCached: false)
+        results[0].warning.RegionName = "Region 0"
+        #expect(summary(results).hasPrefix(
+            "Today. Region 0, East (Current Location): level 1, Low. Region 0, West: level 3, Considerable. Region 1:"))
     }
 
     @Test func favoritesSummaryNamesRegionsWithoutAnAnswer() {

@@ -35,6 +35,14 @@ enum ForecastRefreshPolicy {
                 ? publication.addingTimeInterval(60)
                 : downloadedAt.addingTimeInterval(lateRetry))
         }
+        // The parts of a split region can be published at different times, so the
+        // region's bulletin can arrive while a part is still missing from it.
+        for warning in warnings where warning.validityEnd > downloadedAt
+            && warning.Parts?.contains(where: { $0.DangerLevel == .unknown }) == true {
+            let expected = max(warning.PublishTime, warning.validityStart)
+            candidates.append(downloadedAt.addingTimeInterval(
+                downloadedAt.timeIntervalSince(expected) < 60 * 60 ? retryInterval : 60 * 60))
+        }
         if let expiry = warnings.map(\.validityEnd).filter({ $0 > downloadedAt }).min() {
             candidates.append(expiry)
         } else {

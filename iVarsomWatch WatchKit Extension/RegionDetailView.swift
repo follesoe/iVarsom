@@ -5,51 +5,23 @@ struct RegionDetailView: View {
     var selectedRegion: RegionSummary
     var selectedWarning: AvalancheWarningDetailed?
     let warnings: [AvalancheWarningDetailed]
-    @State private var showWarningText = false
-    @State private var showProblemDetails = false
+    /// The part of a split region to show first, and the one the person is in.
+    var firstPartID: Int? = nil
+    var localPartID: Int? = nil
 
     var body: some View {
         TabView {
             if let selectedWarning = selectedWarning {
-                WarningSummary(selectedWarning: selectedWarning)
-                    .containerBackground(.black, for: .tabView)
-                    .navigationTitle(selectedRegion.Name)
-                    .toolbar {
-                        ToolbarItemGroup(placement: .bottomBar) {
-                            Spacer()
-                            Button {
-                                showWarningText = true
-                            } label: {
-                                Label("Details", systemImage: "plus.magnifyingglass")
-                                    .labelStyle(.iconOnly)
-                            }
-                        }
-                    }
-                    .sheet(isPresented: $showWarningText, content: {
-                        MainWarningTextView(selectedWarning: selectedWarning)
-                    })
-
-                if let problems = selectedWarning.AvalancheProblems {
-                    ForEach(problems) { problem in
-                        AvalancheProblemView(problem: problem)
+                // A split region has a summary page for each part, followed by its problems.
+                ForEach(selectedWarning.forecasts(startingWith: firstPartID)) { forecast in
+                    ForecastPage(warning: forecast, isCurrentPosition: forecast.Part.map { $0.id == localPartID } ?? false)
+                        .containerBackground(.black, for: .tabView)
+                        .navigationTitle(selectedRegion.Name)
+                    ForEach(forecast.AvalancheProblems ?? []) { problem in
+                        ProblemPage(problem: problem)
                             .containerBackground(problem.DangerLevelEnum.color.gradient, for: .tabView)
-                            .toolbar {
-                                ToolbarItemGroup(placement: .bottomBar) {
-                                    Spacer()
-                                    Button {
-                                        showProblemDetails = true
-                                    } label: {
-                                        Label("Details", systemImage: "plus.magnifyingglass")
-                                            .labelStyle(.iconOnly)
-                                    }
-                                }
-                            }
-                            .sheet(isPresented: $showProblemDetails, content: {
-                                AvalancheProblemDetailsView(problem: problem)
-                            })
-
+                            .navigationTitle(forecast.Part.map { Text($0.shortName) } ?? Text("Avalanche problem"))
                     }
-                    .navigationTitle("Avalanche problem")
                 }
             } else {
                 Group {
@@ -103,6 +75,46 @@ struct RegionDetailView: View {
 
     func formatWarningDay(date: Date) -> String {
         ForecastSelection.dayLabel(date, regionID: selectedRegion.Id, now: .current)
+    }
+}
+
+/// Each page owns its sheet, so Details opens the page it belongs to.
+private struct ForecastPage: View {
+    let warning: AvalancheWarningDetailed
+    let isCurrentPosition: Bool
+    @State private var showsDetails = false
+
+    var body: some View {
+        WarningSummary(selectedWarning: warning, isCurrentPosition: isCurrentPosition)
+            .detailsButton(isPresented: $showsDetails)
+            .sheet(isPresented: $showsDetails) { MainWarningTextView(selectedWarning: warning) }
+    }
+}
+
+private struct ProblemPage: View {
+    let problem: AvalancheProblem
+    @State private var showsDetails = false
+
+    var body: some View {
+        AvalancheProblemView(problem: problem)
+            .detailsButton(isPresented: $showsDetails)
+            .sheet(isPresented: $showsDetails) { AvalancheProblemDetailsView(problem: problem) }
+    }
+}
+
+private extension View {
+    func detailsButton(isPresented: Binding<Bool>) -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .bottomBar) {
+                Spacer()
+                Button {
+                    isPresented.wrappedValue = true
+                } label: {
+                    Label("Details", systemImage: "plus.magnifyingglass")
+                        .labelStyle(.iconOnly)
+                }
+            }
+        }
     }
 }
 

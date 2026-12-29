@@ -44,8 +44,8 @@ struct OpenRegionIntent: OpenIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let id = Int(target.id) else { throw ForecastError.invalidRegion }
-        let regionID = try await ForecastRegionResolver.resolveForIntent(id, openingApp: true)
-        ForecastNavigation.shared.open(regionID: regionID)
+        let location = try await ForecastRegionResolver.resolveForIntent(id, openingApp: true)
+        ForecastNavigation.shared.open(regionID: location.regionID)
         return .result()
     }
 }

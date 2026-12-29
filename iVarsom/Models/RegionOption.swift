@@ -37,7 +37,8 @@ struct RegionOption: Codable, Identifiable {
         RegionOption(id: 100003, name: "Södra Jämtlandsfjällen"),
         RegionOption(id: 100007, name: "Västra Härjedalsfjällen"),
         RegionOption(id: 100008, name: "Kebnekaisefjällen"),
-        RegionOption(id: 100009, name: "Södra Lapplandsfjällen")
+        RegionOption(id: 100009, name: "Södra Lapplandsfjällen"),
+        RegionOption(id: 100024, name: "Skäcker- och Offerdalsfjällen")
     ]
 
     public static let icelandRegions = [

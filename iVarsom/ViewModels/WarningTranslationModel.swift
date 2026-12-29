@@ -65,6 +65,7 @@ final class WarningTranslationModel {
     }
 
     nonisolated static func sourceTexts(for warning: AvalancheWarningDetailed) -> [String] {
+        if let parts = warning.Parts { return parts.flatMap(sourceTexts).filter { !$0.isEmpty } }
         var texts = [warning.MainText]
         texts += [warning.AvalancheDanger, warning.EmergencyWarning].compactMap { $0 }.filter { !$0.isEmpty }
         for problem in warning.AvalancheProblems ?? [] {

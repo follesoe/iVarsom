@@ -8,17 +8,18 @@ struct RegionSummary: Sendable {
     var AvalancheWarningList: [AvalancheWarningSimple]
 }
 
+/// Equality includes the forecasts: SwiftUI and Observation skip updates between
+/// equal values, which would leave an old danger level on screen.
 extension RegionSummary: Identifiable, Codable, Hashable {
     var id: Int { return Id }
+}
 
-    static func == (lhs: RegionSummary, rhs: RegionSummary) -> Bool {
-        return lhs.Id == rhs.Id && lhs.Name == rhs.Name && lhs.TypeName == rhs.TypeName
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(Id)
-        hasher.combine(Name)
-        hasher.combine(TypeName)
+extension RegionSummary {
+    /// The region as seen by a person in one of its parts.
+    func forecast(inPart partID: Int?) -> RegionSummary {
+        var region = self
+        region.AvalancheWarningList = AvalancheWarningList.map { $0.forecast(inPart: partID) }
+        return region
     }
 }
 

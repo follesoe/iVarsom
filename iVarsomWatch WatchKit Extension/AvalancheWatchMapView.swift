@@ -4,7 +4,7 @@ import SwiftUI
 
 struct AvalancheWatchMapView: View {
     let regions: [RegionSummary]
-    var selectRegion: (RegionSummary) -> Void
+    var selectArea: (ForecastMapArea) -> Void
     var locate: () async -> Location2D?
     @State private var geoData: RegionGeoData?
     @State private var mapCamera = RegionMapCamera()
@@ -18,33 +18,24 @@ struct AvalancheWatchMapView: View {
             Map(position: $mapCamera.position) {
                 if let geoData = geoData {
                     ForEach(regions, id: \.Id) { region in
-                        if let feature = geoData.features.first(where: { $0.id == region.Id }) {
-                            let dangerLevel = todaysDangerLevel(for: region)
-                            ForEach(Array(feature.polygons.enumerated()), id: \.offset) { _, polygon in
+                        let areas = geoData.mapAreas(for: region, at: .current)
+                        // The parts of a split region don't always cover all of it.
+                        if areas.count > 1, let border = geoData.polygon(for: region.Id) {
+                            ForEach(Array(border.enumerated()), id: \.offset) { _, polygon in
                                 MapPolygon(coordinates: polygon)
-                                    .foregroundStyle(dangerLevel.color.opacity(0.4))
-                                    .stroke(dangerLevel.color, lineWidth: 1.5)
+                                    .foregroundStyle(.clear)
+                                    .stroke(.secondary, lineWidth: 1)
+                            }
+                        }
+                        ForEach(areas) { area in
+                            ForEach(Array(area.polygons.enumerated()), id: \.offset) { _, polygon in
+                                MapPolygon(coordinates: polygon)
+                                    .foregroundStyle(area.dangerLevel.color.opacity(0.4))
+                                    .stroke(area.dangerLevel.color, lineWidth: 1.5)
                             }
                             if showAnnotations {
-                                Annotation("", coordinate: RegionGeoData.centroid(of: feature.polygons)) {
-                                    VStack(spacing: 1) {
-                                        DangerIcon(dangerLevel: dangerLevel)
-                                            .frame(width: 24, height: 24)
-                                        if zoomedIn {
-                                            Text(region.Name)
-                                                .font(.system(size: 8, weight: .semibold))
-                                                .foregroundStyle(.primary)
-                                                .lineLimit(1)
-                                                .minimumScaleFactor(0.5)
-                                                .padding(.horizontal, 2)
-                                                .padding(.vertical, 1)
-                                                .background(
-                                                    RoundedRectangle(cornerRadius: 3)
-                                                        .fill(.ultraThinMaterial)
-                                                )
-                                        }
-                                    }
-                                    .fixedSize()
+                                Annotation("", coordinate: area.labelCoordinate) {
+                                    annotation(for: area)
                                 }
                             }
                         }
@@ -76,8 +67,8 @@ struct AvalancheWatchMapView: View {
                 else {
                     return
                 }
-                if let tappedRegion = findRegion(at: coordinate, in: geoData) {
-                    selectRegion(tappedRegion)
+                if let area = geoData.mapArea(at: coordinate, in: regions, date: .current) {
+                    selectArea(area)
                 }
             }
         }
@@ -92,18 +83,26 @@ struct AvalancheWatchMapView: View {
         }
     }
 
-    private func todaysDangerLevel(for region: RegionSummary) -> DangerLevel {
-        ForecastSelection.warning(in: region.AvalancheWarningList, day: .today, at: .current)?.DangerLevel ?? .unknown
-    }
-
-    private func findRegion(at coordinate: CLLocationCoordinate2D, in geoData: RegionGeoData) -> RegionSummary? {
-        for feature in geoData.features {
-            for polygon in feature.polygons {
-                if RegionGeoData.pointInPolygon(point: coordinate, polygon: polygon) {
-                    return regions.first { $0.Id == feature.id }
-                }
+    private func annotation(for area: ForecastMapArea) -> some View {
+        VStack(spacing: 1) {
+            DangerIcon(dangerLevel: area.dangerLevel)
+                .frame(width: 24, height: 24)
+            if zoomedIn {
+                // Two parts are close together, so the label names only the part.
+                Text(area.part?.shortName ?? area.region.Name)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 1)
+                    .background(
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(.ultraThinMaterial)
+                    )
+                    .accessibilityLabel(area.name)
             }
         }
-        return nil
+        .fixedSize()
     }
 }

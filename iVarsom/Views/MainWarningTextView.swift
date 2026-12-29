@@ -95,6 +95,10 @@ struct MainWarningTextView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .speechLocale(for: selectedWarning.RegionId)
                 .accessibilityAddTraits(.isHeader)
+            if let part = selectedWarning.Part {
+                ForecastPartHeading(
+                    part: part, regionID: selectedWarning.RegionId, textLanguageCode: selectedWarning.textLanguageCode)
+            }
             Text(selectedWarning.formattedForecastDate(.init(date: .complete, time: .omitted)))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

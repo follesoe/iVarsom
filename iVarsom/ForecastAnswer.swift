@@ -22,7 +22,7 @@ extension AppIntent {
 /// Finds the bulletin Siri and Shortcuts answer with.
 struct ForecastLookup: Sendable {
     struct Result: Sendable {
-        let warning: AvalancheWarningSimple
+        var warning: AvalancheWarningSimple
         let snapshot: ForecastSnapshot
         let isCached: Bool
         /// Set for earlier days, which come from the provider's archive rather than the shared store.
@@ -41,6 +41,19 @@ struct ForecastLookup: Sendable {
         ForecastLookup(
             repository: WarningRepository(cache: nil, language: { language }),
             store: SharedForecastStore(reloadWidgets: reloadWidgets), language: language)
+    }
+
+    /// The bulletin where a person is: their own part's when the region is split.
+    func forecast(at location: ForecastLocation, day: ForecastDay) async throws -> Result {
+        var result = try await forecast(regionID: location.regionID, day: day)
+        result.warning = result.warning.forecast(inPart: location.partID)
+        return result
+    }
+
+    func forecast(at location: ForecastLocation, on day: Date) async throws -> Result {
+        var result = try await forecast(regionID: location.regionID, on: day)
+        result.warning = result.warning.forecast(inPart: location.partID)
+        return result
     }
 
     /// The current or tomorrow's bulletin, falling back to the saved forecast offline.
@@ -247,12 +260,24 @@ enum ForecastAnswer {
             parts.append(day.firstUppercased + ".")
         }
         for (warning, day) in zip(warnings, days).prefix(limit) {
-            let danger = warning.DangerLevel.localizedName(in: language.bundle)
             let region = showsDays ? "\(warning.RegionName) (\(day))" : warning.RegionName
-            parts.append(warning.DangerLevel == .unknown
-                ? "\(region): \(danger)."
-                : String(format: language.string("%@: level %@, %@."),
-                    region, warning.DangerLevel.description, danger))
+            // A split region has a level for each part, starting with the person's own.
+            let ownID = warning.Part?.id
+            let ownFirst = warning.Parts.map { all in
+                all.filter { $0.Part?.id == ownID } + all.filter { $0.Part?.id != ownID }
+            }
+            let levels = ownFirst?.map { part in
+                let isOwn = part.Part?.id == ownID
+                let name = "\(region), \(part.Part?.shortName ?? "")"
+                return (name: isOwn ? "\(name) (\(language.string("Current position")))" : name, level: part.DangerLevel)
+            }
+                ?? [(name: region, level: warning.DangerLevel)]
+            for (name, level) in levels {
+                let danger = level.localizedName(in: language.bundle)
+                parts.append(level == .unknown
+                    ? "\(name): \(danger)."
+                    : String(format: language.string("%@: level %@, %@."), name, level.description, danger))
+            }
         }
         if warnings.count > limit {
             parts.append(String(format: language.string("And %lld more."), warnings.count - limit))
@@ -284,14 +309,14 @@ enum ForecastAnswer {
             let date = ForecastSelection.dateText(warning.ValidFrom, regionID: warning.RegionId, style: style)
             parts.append(String(
                 format: language.string("The avalanche danger in %@ for %@ is level %@, %@."),
-                warning.RegionName, date, warning.DangerLevel.description, danger))
+                warning.displayName, date, warning.DangerLevel.description, danger))
         } else {
             let date = ForecastSelection.dateText(
                 warning.ValidFrom, regionID: warning.RegionId,
                 style: Date.FormatStyle(date: .abbreviated, time: .omitted, locale: language.locale))
             parts.append(String(
                 format: language.string("The avalanche danger level in %@ for %@ is %@."),
-                warning.RegionName, date, danger))
+                warning.displayName, date, danger))
         }
         // Emergency warnings matter most, and the snippet doesn't show them.
         if warning.hasActiveEmergencyWarning, let emergency = warning.EmergencyWarning {

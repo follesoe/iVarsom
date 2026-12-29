@@ -148,6 +148,7 @@ private struct ContentView: View {
         NavigationStack {
             RegionDetailContainer(
                 region: vm.selectedRegion, detail: vm.detail,
+                firstPartID: vm.firstPartID, localPartID: vm.localPartID,
                 isFavorite: vm.isSelectedRegionFavorite,
                 showsActions: true, toggleFavorite: vm.toggleSelectedRegionFavorite
             )
@@ -168,8 +169,8 @@ private struct ContentView: View {
             AvalancheMapView(
                 regions: vm.visibleRegions, searchTerm: vm.searchTerm,
                 locate: locate,
-                onRegionSelected: { region in
-                    vm.selectedRegionID = region.id
+                onAreaSelected: { area in
+                    vm.select(area)
                     browser.showMapDetail(isRegular: false)
                 },
                 cameraPosition: $mapCamera.position

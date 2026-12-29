@@ -61,3 +61,92 @@ struct RegionMapCameraTests {
         #expect(local.span.longitudeDelta == span)
     }
 }
+
+struct SplitRegionMapTests {
+    private let data = RegionGeoData.load()!
+
+    @Test func everySwedishRegionHasBordersForItsTwoParts() throws {
+        #expect(Set(data.parts.keys) == Set(RegionOption.swedenRegions.map(\.id)))
+        let parts = data.parts.values.flatMap(\.self)
+        #expect(parts.count == 14)
+        // Whole regions stay apart, so that pickers and lookups never see a part.
+        #expect(Set(parts.map(\.id)).isDisjoint(with: data.features.map(\.id)))
+        for (regionID, parts) in data.parts {
+            #expect(parts.count == 2)
+            for part in parts {
+                let center = try #require(part.polygons.first.flatMap(RegionGeoData.areaCentroid))
+                #expect(data.containingLocation(at: center) == ForecastLocation(regionID: regionID, partID: part.id))
+            }
+        }
+    }
+
+    @Test(arguments: [
+        (63.40, 13.08, 100003, 100012),  // Åre
+        (63.10, 13.78, 100003, 100014),  // Bydalen
+        (62.70, 12.39, 100007, 100023),  // Ramundberget
+        (68.447, 19.114, 100002, nil),  // In the region, which grew in 2026, but in neither part
+        (69.65, 18.96, 3011, nil),  // Tromsø
+    ])
+    func positionsBelongToAPart(latitude: Double, longitude: Double, regionID: Int, partID: Int?) {
+        let coordinate = Location2D(latitude: latitude, longitude: longitude)
+        let expected = ForecastLocation(regionID: regionID, partID: partID)
+        #expect(data.containingLocation(at: coordinate) == expected)
+        #expect(data.nearestLocation(at: coordinate) == expected)
+    }
+
+    @Test func areaCentroidIgnoresHowManyPointsASideHas() throws {
+        let detailed = stride(from: 0.0, through: 2, by: 0.1).map { Location2D(latitude: 60, longitude: 10 + $0) }
+        let square = detailed + [Location2D(latitude: 62, longitude: 12), Location2D(latitude: 62, longitude: 10)]
+        let center = try #require(RegionGeoData.areaCentroid(of: square))
+        #expect(abs(center.latitude - 61) < 1e-9)
+        #expect(abs(center.longitude - 11) < 1e-9)
+        #expect(RegionGeoData.areaCentroid(of: []) == nil)
+    }
+
+    @Test func partsAreDrawnOnlyWhenTheRegionIsSplit() {
+        var region = Fixtures.splitRegion()
+        let areas = data.mapAreas(for: region, at: Fixtures.date)
+        #expect(areas.map(\.id) == [100012, 100014])
+        #expect(areas.map(\.dangerLevel) == [.level3, .level1])
+        #expect(areas.map(\.name) == ["Södra Jämtlandsfjällen, West", "Södra Jämtlandsfjällen, East"])
+
+        // A part without a border must not leave a hole in the map.
+        var unknown = Fixtures.splitWarning().summary
+        unknown.Parts?[1].Part = ForecastPart(id: 100099, name: "New", places: nil, url: nil)
+        region.AvalancheWarningList = [unknown]
+        #expect(data.mapAreas(for: region, at: Fixtures.date).map(\.id) == [100003])
+        #expect(data.mapAreas(for: region, at: Fixtures.date).map(\.dangerLevel) == [.level3])
+
+        region.AvalancheWarningList = [Fixtures.warning(100003, danger: .level2).summary]
+        #expect(data.mapAreas(for: region, at: Fixtures.date).map(\.id) == [100003])
+    }
+
+    @Test func tappingOutsideThePartsStillOpensTheRegion() {
+        var region = Fixtures.splitRegion()
+        region.Id = 100002
+        var split = Fixtures.splitWarning().summary
+        for (index, id) in [100015, 100016].enumerated() {
+            split.Parts?[index].Part = ForecastPart(id: id, name: "Part", places: nil, url: nil)
+        }
+        region.AvalancheWarningList = [split]
+        func area(_ latitude: Double, _ longitude: Double) -> ForecastMapArea? {
+            data.mapArea(
+                at: Location2D(latitude: latitude, longitude: longitude), in: [region], date: Fixtures.date)
+        }
+        #expect(area(68.35, 18.83)?.part?.id == 100015)
+        let outside = area(68.447, 19.114)
+        #expect(outside?.region.id == 100002)
+        #expect(outside?.part == nil)
+        #expect(outside?.dangerLevel == .level3)
+        #expect(area(69.65, 18.96) == nil)  // Tromsø is not among the regions on this map.
+    }
+
+    @Test func partWithoutALevelUsesTheRegionsHighest() {
+        let warning = Fixtures.splitWarning(east: .unknown).summary
+        #expect(warning.forecast(inPart: 100014).DangerLevel == .level3)
+        #expect(warning.forecast(inPart: 100014).Part == nil)
+        #expect(warning.forecast(inPart: 100012).Part?.id == 100012)
+        #expect(warning.forecast(inPart: nil).Part == nil)
+        #expect(Fixtures.warning().summary.forecast(inPart: 100012).Part == nil)
+    }
+}

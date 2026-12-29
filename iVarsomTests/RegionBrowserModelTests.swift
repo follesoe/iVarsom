@@ -1,5 +1,7 @@
 import CoreLocation
 import Foundation
+import Observation
+import Synchronization
 import Testing
 
 @testable import Skredvarsel
@@ -256,6 +258,49 @@ struct RegionBrowserModelTests {
         #expect(location.locationRequests == 2)
         #expect(norway.regionRequests == 1)
         #expect(sweden.regionRequests == 1)
+    }
+
+    @Test("The local region shows the person's own part, and the named region its highest level")
+    func splitRegionFollowsThePerson() async throws {
+        sweden.regions = .success([Fixtures.splitRegion()])
+        location.isAuthorized = true
+        location.coordinate = Location2D(latitude: 63.10, longitude: 13.78)  // Bydalen
+        let vm = model()
+        await vm.refreshOnActivation()
+        #expect(vm.swedenRegions.first?.AvalancheWarningList.first?.DangerLevel == .level3)
+        let local = try #require(vm.location.region?.AvalancheWarningList.first)
+        #expect(local.DangerLevel == .level1)
+        #expect(local.Part?.name == "East")
+        #expect(local.partLevels == ["West 3", "East 1"])
+
+        // Their own part comes first, unless they chose the other on the map.
+        vm.selectedRegionID = 100003
+        #expect(vm.firstPartID == 100014)
+        let data = try #require(RegionGeoData.load())
+        let are = try #require(data.mapArea(
+            at: Location2D(latitude: 63.40, longitude: 13.08), in: vm.allRegions, date: Fixtures.date))
+        vm.select(are)
+        #expect(vm.selectedRegionID == 100003)
+        #expect(vm.firstPartID == 100012)
+        #expect(vm.localPartID == 100014)
+        #expect(Fixtures.splitWarning().forecasts(startingWith: vm.firstPartID).map { $0.Part?.id } == [100012, 100014])
+        #expect(Fixtures.splitWarning().forecasts(startingWith: vm.localPartID).map { $0.Part?.id } == [100014, 100012])
+        vm.selectedRegionID = 3003
+        #expect(vm.firstPartID == nil)
+        #expect(Fixtures.warning().forecasts(startingWith: nil).count == 1)
+
+        // Moving to the other part must reach views that show the local region.
+        let changed = Mutex(false)
+        withObservationTracking { _ = vm.location.region } onChange: { changed.withLock { $0 = true } }
+        location.coordinate = Location2D(latitude: 63.40, longitude: 13.08)  // Åre
+        await vm.refreshOnActivation()
+        #expect(changed.withLock { $0 })
+        #expect(vm.location.region?.AvalancheWarningList.first?.DangerLevel == .level3)
+        #expect(Fixtures.splitRegion().forecast(inPart: 100012) != Fixtures.splitRegion().forecast(inPart: 100014))
+
+        location.isAuthorized = false
+        await vm.refreshOnActivation()
+        #expect(vm.location.forecastLocation == nil)
     }
 
     @Test func reactivationRetriesCancelledLocationWithFreshCatalog() async {

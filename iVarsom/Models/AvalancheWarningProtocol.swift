@@ -12,10 +12,13 @@ protocol AvalancheWarningProtocol: Identifiable {
     var DangerLevel: DangerLevel { get }
     var MainText: String { get }
     var LangKey: Int { get }
+    var Part: ForecastPart? { get }
 }
 
 extension AvalancheWarningProtocol {
     var id: Int { RegId }
+    /// The region, and the part of it when the forecast covers only that.
+    var displayName: String { Part.map { "\(RegionName), \($0.name)" } ?? RegionName }
     var validityStart: Date { BulletinValidFrom ?? ValidFrom }
 
     /// Varsom includes the final second of the regional day. Represent that as
@@ -41,6 +44,7 @@ extension AvalancheWarningProtocol {
     }
 
     var VarsomUrl: URL {
+        if let url = Part?.url { return url }
         if Country.from(regionId: RegionId) == .iceland {
             let code = Country.icelandRegionCodes[RegionId] ?? ""
             let languagePath = LangKey == 4 ? "" : "en/"
@@ -49,10 +53,11 @@ extension AvalancheWarningProtocol {
         if Country.from(regionId: RegionId) == .sweden {
             let slug = Country.swedishSlug(for: RegionId) ?? ""
             let dateParam = forecastDateIdentifier
-            if Locale.current.identifier.starts(with: "nb") || Locale.current.identifier.starts(with: "sv") {
-                return URL(string: "https://lavinprognoser.se/oversikt-alla-omraden/\(slug)/?forecast_date=\(dateParam)")!
+            // Swedish text can also mean that the region has no English page.
+            if LangKey == 3 || Locale.current.identifier.starts(with: "nb") || Locale.current.identifier.starts(with: "sv") {
+                return URL(string: "https://www.lavinprognoser.se/oversikt-alla-omraden/\(slug)/?forecast_date=\(dateParam)")!
             } else {
-                return URL(string: "https://lavinprognoser.se/en/oversikt-alla-omraden/\(slug)/?forecast_date=\(dateParam)")!
+                return URL(string: "https://www.lavinprognoser.se/en/oversikt-alla-omraden/\(slug)/?forecast_date=\(dateParam)")!
             }
         }
 

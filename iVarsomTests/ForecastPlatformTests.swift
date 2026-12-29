@@ -232,6 +232,30 @@ struct RefreshPlatformTests {
         #expect(ForecastRefreshPolicy.nextRefresh(warnings: warnings, downloadedAt: now) == now.addingTimeInterval(4 * 3600))
     }
 
+    /// One part of a split Swedish region can be published before the other.
+    @Test("A part missing from a received bulletin is retried", arguments: [5, 59, 60, 180], [nil, 100012])
+    func latePart(minutesLate: Int, ownPartID: Int?) {
+        let changeover = ForecastFixtures.date(21, 18)
+        let now = changeover.addingTimeInterval(Double(minutesLate) * 60)
+        func tomorrow(east: DangerLevel) -> AvalancheWarningSimple {
+            var region = Fixtures.splitWarning(east: east, date: ForecastFixtures.date(22, 18)).summary
+            for index in region.Parts!.indices { publish(&region.Parts![index]) }
+            publish(&region)
+            return region.forecast(inPart: ownPartID)
+        }
+        func publish(_ warning: inout AvalancheWarningSimple) {
+            warning.PublishTime = ForecastFixtures.date(21, 17)
+            warning.BulletinValidFrom = changeover
+            warning.ValidTo = ForecastFixtures.date(22, 18)
+            warning.NextWarningTime = warning.ValidTo
+        }
+        let retry: TimeInterval = minutesLate < 60 ? 15 * 60 : 60 * 60
+        #expect(ForecastRefreshPolicy.nextRefresh(warnings: [tomorrow(east: .unknown)], downloadedAt: now)
+            == now.addingTimeInterval(retry))
+        #expect(ForecastRefreshPolicy.nextRefresh(warnings: [tomorrow(east: .level1)], downloadedAt: now)
+            == now.addingTimeInterval(4 * 3600))
+    }
+
     @Test("A fresh bulletin in one region must not hide a late update in another")
     func independentRegions() {
         let now = ForecastFixtures.date(21, 17)
@@ -545,9 +569,12 @@ struct IntentPlatformTests {
         manager.isAuthorized = true
         manager.coordinate = Location2D(latitude: 69.65, longitude: 18.96)
         let inside = try await ForecastRegionResolver.localRegion(using: manager, openingApp: false)
-        #expect(inside == 3011)
+        #expect(inside == ForecastLocation(regionID: 3011))
         manager.coordinate = Location2D(latitude: 66.15, longitude: -18.9)
-        #expect(try await ForecastRegionResolver.localRegion(using: manager, openingApp: false) == 200002)
+        #expect(try await ForecastRegionResolver.localRegion(using: manager, openingApp: false).regionID == 200002)
+        manager.coordinate = Location2D(latitude: 63.40, longitude: 13.08)  // Åre
+        #expect(try await ForecastRegionResolver.localRegion(using: manager, openingApp: false)
+            == ForecastLocation(regionID: 100003, partID: 100012))
         let outside = Location2D(latitude: 51.5, longitude: -0.12)
         manager.coordinate = outside
         #expect(RegionGeoData.load()?.findNearestRegion(at: outside) != nil)

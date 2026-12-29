@@ -10,25 +10,44 @@ struct LavinprognoserMapper {
             .filter { $0.areaId > 0 }
             .map { link in
                 let syntheticId = Country.syntheticId(from: link.areaId)
-                let dangerLevel = DangerLevel(rawValue: String(link.risk)) ?? .unknown
-                let warning = AvalancheWarningSimple(
-                    RegId: syntheticId,
-                    RegionId: syntheticId,
-                    RegionName: link.areaName,
-                    RegionTypeName: "A",
-                    ValidFrom: date,
-                    ValidTo: Calendar.current.date(byAdding: .day, value: 1, to: date)!,
-                    NextWarningTime: Calendar.current.date(byAdding: .day, value: 1, to: date)!,
-                    PublishTime: date,
-                    DangerLevel: dangerLevel,
-                    MainText: link.riskText ?? "",
-                    LangKey: languageKey)
+                let name = regionName(link.areaName)
+                var warning = overviewWarning(for: link, regionId: syntheticId, regionName: name)
+                // A split region has no level of its own.
+                if link.risk == 0, let links = link.areaSubPageLinks, !links.isEmpty {
+                    let parts = links.map { link in
+                        var part = overviewWarning(for: link, regionId: syntheticId, regionName: name)
+                        part.RegId = Country.syntheticId(from: link.areaId)
+                        part.Part = forecastPart(link, in: name, day: nil)
+                        return part
+                    }
+                    warning.DangerLevel = parts.map(\.DangerLevel).max()!
+                    warning.MainText = levelsText(zip(parts, links).map { ($0.Part?.shortName ?? "", $0.DangerLevel, $1.riskText) })
+                    warning.Parts = parts
+                }
                 return RegionSummary(
                     Id: syntheticId,
-                    Name: link.areaName,
+                    Name: name,
                     TypeName: "A",
                     AvalancheWarningList: [warning])
             }
+    }
+
+    private func overviewWarning(
+        for link: LavinprognoserResponse.AreaPageLink, regionId: Int, regionName: String
+    ) -> AvalancheWarningSimple {
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: date)!
+        return AvalancheWarningSimple(
+            RegId: regionId,
+            RegionId: regionId,
+            RegionName: regionName,
+            RegionTypeName: "A",
+            ValidFrom: date,
+            ValidTo: tomorrow,
+            NextWarningTime: tomorrow,
+            PublishTime: date,
+            DangerLevel: level(link.risk),
+            MainText: link.riskText ?? "",
+            LangKey: languageKey)
     }
 
     func warning(from forecast: LavinprognoserResponse.LavinForecast, regionId: Int) -> AvalancheWarningDetailed {
@@ -42,7 +61,7 @@ struct LavinprognoserMapper {
             ?? parsePublishedDate(forecast.publishedDate)
             ?? date
 
-        let dangerLevel = DangerLevel(rawValue: String(forecast.risk)) ?? .unknown
+        let dangerLevel = level(forecast.risk)
         // assessmentContent is the forecaster-written text shown on the web page.
         // recommendation is a generic canned text for the danger level.
         // Use assessmentContent as the main text, falling back to recommendation.
@@ -76,7 +95,7 @@ struct LavinprognoserMapper {
             AvalancheAdvices: nil,
             RegId: regId,
             RegionId: regionId,
-            RegionName: forecast.location,
+            RegionName: regionName(forecast.location),
             RegionTypeId: 0,
             RegionTypeName: "A",
             DangerLevel: dangerLevel,
@@ -89,7 +108,108 @@ struct LavinprognoserMapper {
             BulletinValidFrom: parseSwedishDate(forecast.validFrom))
     }
 
+    /// One warning per forecast day for a region the provider has split into
+    /// parts, normally a single day. Around the 18:00 changeover the parts can be
+    /// on different days; a part without a bulletin for a day stays listed as not
+    /// assessed rather than disappearing.
+    func warnings(
+        fromParts parts: [(link: LavinprognoserResponse.AreaPageLink, forecast: LavinprognoserResponse.LavinForecast?)],
+        regionId: Int, regionName: String
+    ) -> [AvalancheWarningDetailed] {
+        let calendar = ForecastSelection.calendar(regionID: regionId)
+        let bulletins = parts.map { part in part.forecast.map { warning(from: $0, regionId: regionId) } }
+        let days = Set(bulletins.compactMap { $0.map { calendar.startOfDay(for: $0.ValidFrom) } })
+        return days.sorted().map { day in
+            let published = bulletins.map { bulletin in
+                bulletin.flatMap { calendar.isDate($0.ValidFrom, inSameDayAs: day) ? $0 : nil }
+            }
+            let template = published.compactMap(\.self)[0]
+            let warnings = zip(parts, published).map { part, bulletin in
+                var warning = bulletin ?? notAssessed(like: template, partId: Country.syntheticId(from: part.link.areaId))
+                warning.RegionName = regionName
+                warning.Part = forecastPart(part.link, in: regionName, day: warning.forecastDateIdentifier)
+                return warning
+            }
+            return combine(warnings, on: day, calendar: calendar)
+        }
+    }
+
     // MARK: - Mapping Helpers
+
+    /// The region's warning for a day on which its parts have separate bulletins.
+    private func combine(_ parts: [AvalancheWarningDetailed], on day: Date, calendar: Calendar) -> AvalancheWarningDetailed {
+        var region = parts.max { $0.DangerLevel < $1.DangerLevel }!
+        // The parts' bulletin IDs change as they are revised. Identify the
+        // region's warning by its day, so that saved references keep working.
+        let components = calendar.dateComponents([.year, .month, .day], from: day)
+        region.RegId = region.RegionId + components.year! * 10_000 + components.month! * 100 + components.day!
+        region.BulletinValidFrom = parts.compactMap(\.BulletinValidFrom).min()
+        region.ValidTo = parts.map(\.ValidTo).max()!
+        region.NextWarningTime = parts.map(\.NextWarningTime).min()!
+        region.PublishTime = parts.map(\.PublishTime).max()!
+        region.AvalancheProblems = nil
+        region.Part = nil
+        region.Parts = parts
+        // Widgets and Siri show a single text. Start with every level, so that a
+        // shortened text still tells them apart.
+        let levels = levelsText(parts.map { ($0.Part?.shortName ?? "", $0.DangerLevel, $0.DangerLevelName) })
+        let texts = parts.filter { !$0.MainText.isEmpty }.map { "\($0.Part?.shortName ?? ""): \($0.MainText)" }
+        region.MainText = ([levels] + texts).joined(separator: " ")
+        return region
+    }
+
+    private func notAssessed(like template: AvalancheWarningDetailed, partId: Int) -> AvalancheWarningDetailed {
+        var warning = template
+        warning.RegId = partId
+        warning.DangerLevel = .unknown
+        warning.DangerLevelName = nil
+        warning.MainText = ""
+        warning.AvalancheProblems = nil
+        return warning
+    }
+
+    private func level(_ risk: Int) -> DangerLevel { DangerLevel(rawValue: String(risk)) ?? .unknown }
+
+    /// "West: 2, Moderate. East: 1, Low.", using the provider's own words so that
+    /// the text stays in the bulletin's language.
+    private func levelsText(_ parts: [(name: String, level: DangerLevel, label: String?)]) -> String {
+        parts.map { part in
+            guard part.level != .unknown else {
+                return "\(part.name): \(languageKey == 3 ? "Ej bedömd" : "Not assessed")."
+            }
+            return "\(part.name): " + [part.level.description, part.label].compactMap(\.self).joined(separator: ", ") + "."
+        }.joined(separator: " ")
+    }
+
+    private static let compassWords: Set<Substring> = [
+        "North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest",
+    ]
+
+    /// English names repeat the region, sometimes spelled differently, as in
+    /// "Södra Jämtlandsfjällen  East" and "Abisko-Riksgränsen East".
+    private func partName(_ name: String, in region: String) -> String {
+        let name = collapsingSpaces(name)
+        if let last = name.split(separator: " ").last, Self.compassWords.contains(last) { return String(last) }
+        return name.hasPrefix(region + " ") ? String(name.dropFirst(region.count + 1)) : name
+    }
+
+    private func forecastPart(_ link: LavinprognoserResponse.AreaPageLink, in region: String, day: String?) -> ForecastPart {
+        ForecastPart(
+            id: Country.syntheticId(from: link.areaId),
+            name: partName(link.areaName, in: region),
+            places: link.areas.map(collapsingSpaces),
+            url: LavinprognoserApiClient.url(path: link.url, query: day.map { "forecast_date=\($0)" }))
+    }
+
+    private func collapsingSpaces(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The provider writes "Skäcker-  och Offerdalsfjällen" and "Skäcker - och
+    /// Offerdalsfjällen " for the same region.
+    private func regionName(_ name: String) -> String {
+        collapsingSpaces(name).replacingOccurrences(of: " - och ", with: "- och ")
+    }
 
     private func mapProblem(_ problem: LavinprognoserResponse.LavinProblem, index: Int, dangerLevel: Int)
         -> AvalancheProblem

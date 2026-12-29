@@ -6,13 +6,15 @@ struct AvalancheMapView: View {
     let regions: [RegionSummary]
     let searchTerm: String
     var locate: () async -> Location2D?
-    var onRegionSelected: ((RegionSummary) -> Void)?
+    var onAreaSelected: ((ForecastMapArea) -> Void)?
     @State private var geoData: RegionGeoData?
     @Binding var cameraPosition: MapCameraPosition
     @State private var showAnnotations = false
     @State private var zoomedIn = false
     private let annotationThreshold: Double = 16
     private let zoomedInThreshold: Double = 12
+    @State private var showsPartRegions = false
+    private let partRegionThreshold: Double = 3
 
     static var overviewPosition: MapCameraPosition {
         // Fit the visible polygons on first presentation, including a country
@@ -33,25 +35,27 @@ struct AvalancheMapView: View {
             Map(position: $cameraPosition) {
                 if let geoData = geoData {
                     ForEach(regions, id: \.Id) { region in
-                        if let feature = geoData.features.first(where: { $0.id == region.Id }) {
-                            let dangerLevel = todaysDangerLevel(for: region)
-                            let matches = matchesSearch(region)
-                            let fillOpacity = matches ? 0.4 : 0.1
-                            let strokeOpacity = matches ? 1.0 : 0.2
-                            ForEach(Array(feature.polygons.enumerated()), id: \.offset) { _, polygon in
+                        let areas = geoData.mapAreas(for: region, at: .current)
+                        let matches = matchesSearch(region)
+                        let strokeOpacity = matches ? 1.0 : 0.2
+                        // The parts of a split region don't always cover all of it.
+                        if areas.count > 1, let border = geoData.polygon(for: region.Id) {
+                            ForEach(Array(border.enumerated()), id: \.offset) { _, polygon in
                                 MapPolygon(coordinates: polygon)
-                                    .foregroundStyle(dangerLevel.color.opacity(fillOpacity))
-                                    .stroke(dangerLevel.color.opacity(strokeOpacity), lineWidth: 1.5)
+                                    .foregroundStyle(.clear)
+                                    .stroke(.secondary.opacity(strokeOpacity), lineWidth: 1)
+                            }
+                        }
+                        ForEach(areas) { area in
+                            ForEach(Array(area.polygons.enumerated()), id: \.offset) { _, polygon in
+                                MapPolygon(coordinates: polygon)
+                                    .foregroundStyle(area.dangerLevel.color.opacity(matches ? 0.4 : 0.1))
+                                    .stroke(area.dangerLevel.color.opacity(strokeOpacity), lineWidth: 1.5)
                             }
                             if matches && showAnnotations {
-                                Annotation("", coordinate: RegionGeoData.centroid(of: feature.polygons)) {
+                                Annotation("", coordinate: area.labelCoordinate) {
                                     RegionAnnotationLabel(
-                                        name: region.Name,
-                                        regionId: region.Id,
-                                        dangerLevel: dangerLevel,
-                                        trend: region.dangerTrend,
-                                        compact: !zoomedIn
-                                    )
+                                        area: area, showsPartRegion: showsPartRegions, compact: !zoomedIn)
                                 }
                             }
                         }
@@ -64,6 +68,7 @@ struct AvalancheMapView: View {
                 withAnimation(.easeInOut(duration: 0.25)) {
                     showAnnotations = delta < annotationThreshold
                     zoomedIn = delta < zoomedInThreshold
+                    showsPartRegions = delta < partRegionThreshold
                 }
                 // A position set by panning doesn't record where the map is.
                 // Store the camera so another map, such as the one shown after
@@ -91,8 +96,8 @@ struct AvalancheMapView: View {
                 else {
                     return
                 }
-                if let tappedRegion = findRegion(at: coordinate, in: geoData) {
-                    onRegionSelected?(tappedRegion)
+                if let area = geoData.mapArea(at: coordinate, in: regions, date: .current) {
+                    onAreaSelected?(area)
                 }
             }
         }
@@ -155,28 +160,13 @@ struct AvalancheMapView: View {
     private func matchesSearch(_ region: RegionSummary) -> Bool {
         searchTerm.isEmpty || region.Name.localizedCaseInsensitiveContains(searchTerm)
     }
-
-    private func todaysDangerLevel(for region: RegionSummary) -> DangerLevel {
-        ForecastSelection.warning(in: region.AvalancheWarningList, day: .today, at: .current)?.DangerLevel ?? .unknown
-    }
-
-    private func findRegion(at coordinate: CLLocationCoordinate2D, in geoData: RegionGeoData) -> RegionSummary? {
-        for feature in geoData.features {
-            for polygon in feature.polygons {
-                if RegionGeoData.pointInPolygon(point: coordinate, polygon: polygon) {
-                    return regions.first { $0.Id == feature.id }
-                }
-            }
-        }
-        return nil
-    }
 }
 
 private struct RegionAnnotationLabel: View {
-    let name: String
-    let regionId: Int
-    let dangerLevel: DangerLevel
-    var trend: DangerTrend? = nil
+    let area: ForecastMapArea
+    /// Two parts are close together, so there is room for their region's name
+    /// only when zoomed in.
+    var showsPartRegion = false
     var compact: Bool = false
 
     private var iconSize: CGFloat { compact ? 16 : 30 }
@@ -185,19 +175,34 @@ private struct RegionAnnotationLabel: View {
 
     var body: some View {
         VStack(spacing: compact ? 1 : 2) {
-            DangerIcon(dangerLevel: dangerLevel)
+            DangerIcon(dangerLevel: area.dangerLevel)
                 .frame(width: iconSize, height: iconSize)
-            HStack(spacing: 2) {
-                Text(name)
-                    .font(font)
-                    .speechLocale(for: regionId)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if let trend = trend {
-                    Image(systemName: trend.symbolName)
-                        .font(trendFont)
-                        .foregroundStyle(trend.color)
+            VStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    Text(area.part?.shortName ?? area.region.Name)
+                        .font(font)
+                        .accessibilityLabel(area.name)
+                        .speechLocale(for: area.region.Id)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if let trend = area.trend {
+                        Image(systemName: trend.symbolName)
+                            .font(trendFont)
+                            .foregroundStyle(trend.color)
+                    }
+                }
+                if showsPartRegion, area.part != nil {
+                    Text(area.region.Name)
+                        .font(.caption2)
+                        .accessibilityHidden(true)
+                }
+                // For a split region that is drawn as a whole.
+                if !compact, let parts = area.warning?.partsText {
+                    parts
+                        .font(.caption2)
+                        .accessibilityLabel(area.warning?.partsAccessibilityLabel ?? "")
+                        .speechLocale(for: area.region.Id)
                 }
             }
             .padding(.horizontal, compact ? 2 : 4)

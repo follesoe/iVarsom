@@ -2,14 +2,43 @@ import Foundation
 import CoreLocation
 import MapKit
 
+/// Where a person is in the forecast areas.
+struct ForecastLocation: Sendable, Hashable {
+    let regionID: Int
+    /// The part of the region, used on days the region is split.
+    var partID: Int? = nil
+}
+
 struct RegionGeoData: Sendable {
     let features: [Feature]
+    /// The parts Swedish regions can be split into, by region ID.
+    var parts: [Int: [Feature]] = [:]
 
     struct Feature: Sendable {
         let id: Int
         let name: String
         let country: String
         let polygons: [[CLLocationCoordinate2D]]
+
+        func contains(_ coordinate: CLLocationCoordinate2D) -> Bool {
+            polygons.contains { RegionGeoData.pointInPolygon(point: coordinate, polygon: $0) }
+        }
+    }
+
+    func containingLocation(at coordinate: CLLocationCoordinate2D) -> ForecastLocation? {
+        containingRegion(at: coordinate).map { location(coordinate, in: $0) }
+    }
+
+    func nearestLocation(at coordinate: CLLocationCoordinate2D) -> ForecastLocation? {
+        findNearestRegion(at: coordinate).map { location(coordinate, in: $0) }
+    }
+
+    /// Only a position clearly inside a single part belongs to it. The parts don't
+    /// always cover their region: Abisko/Riksgränsfjällen grew in 2026, but its
+    /// parts did not. Elsewhere, the whole region's forecast applies.
+    private func location(_ coordinate: CLLocationCoordinate2D, in region: Feature) -> ForecastLocation {
+        let matches = (parts[region.id] ?? []).filter { $0.contains(coordinate) }
+        return ForecastLocation(regionID: region.id, partID: matches.count == 1 ? matches[0].id : nil)
     }
 
     func polygon(for regionId: Int) -> [[CLLocationCoordinate2D]]? {
@@ -27,9 +56,7 @@ struct RegionGeoData: Sendable {
     }
 
     func containingRegion(at coordinate: CLLocationCoordinate2D) -> Feature? {
-        features.first { feature in
-            feature.polygons.contains { Self.pointInPolygon(point: coordinate, polygon: $0) }
-        }
+        features.first { $0.contains(coordinate) }
     }
 
     /// Find the A-region containing the coordinate, or the nearest one by polygon edge distance.
@@ -130,6 +157,26 @@ struct RegionGeoData: Sendable {
         return CLLocationCoordinate2D(latitude: totalLat / Double(count), longitude: totalLon / Double(count))
     }
 
+    /// The centre of a polygon's area. Unlike the average of its points, it isn't
+    /// drawn towards a detailed border, such as the one two parts share.
+    static func areaCentroid(of polygon: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D? {
+        guard let origin = polygon.first else { return nil }
+        var area = 0.0
+        var latitude = 0.0
+        var longitude = 0.0
+        for (a, b) in zip(polygon, polygon.dropFirst() + [origin]) {
+            let (ax, ay) = (a.longitude - origin.longitude, a.latitude - origin.latitude)
+            let (bx, by) = (b.longitude - origin.longitude, b.latitude - origin.latitude)
+            let cross = ax * by - bx * ay
+            area += cross
+            longitude += (ax + bx) * cross
+            latitude += (ay + by) * cross
+        }
+        guard area != 0 else { return nil }
+        return CLLocationCoordinate2D(
+            latitude: origin.latitude + latitude / (3 * area), longitude: origin.longitude + longitude / (3 * area))
+    }
+
     static func load() -> RegionGeoData? {
         guard let url = Bundle.main.url(forResource: "regions", withExtension: "geojson"),
               let data = try? Data(contentsOf: url),
@@ -138,8 +185,17 @@ struct RegionGeoData: Sendable {
             return nil
         }
 
-        let parsed = features.compactMap { parseFeature($0) }
-        return RegionGeoData(features: parsed)
+        var regions: [Feature] = []
+        var parts: [Int: [Feature]] = [:]
+        for json in features {
+            guard let feature = parseFeature(json) else { continue }
+            if let parent = (json["properties"] as? [String: Any])?["parent"] as? Int {
+                parts[parent, default: []].append(feature)
+            } else {
+                regions.append(feature)
+            }
+        }
+        return RegionGeoData(features: regions, parts: parts)
     }
 
     private static func parseFeature(_ json: [String: Any]) -> Feature? {
@@ -172,5 +228,55 @@ struct RegionGeoData: Sendable {
         }
 
         return Feature(id: id, name: name, country: country, polygons: polygons)
+    }
+}
+
+/// An area on the map with a danger level of its own: a region or, on a day the
+/// region is split, one of its parts.
+struct ForecastMapArea: Identifiable {
+    let region: RegionSummary
+    let warning: AvalancheWarningSimple?
+    let polygons: [[CLLocationCoordinate2D]]
+
+    var id: Int { part?.id ?? region.id }
+    var part: ForecastPart? { warning?.Part }
+    var dangerLevel: DangerLevel { warning?.DangerLevel ?? .unknown }
+    var trend: DangerTrend? { region.forecast(inPart: part?.id).dangerTrend }
+    var name: String { part.map { "\(region.Name), \($0.shortName)" } ?? region.Name }
+    /// Two parts are close together, so their labels need more room between them.
+    var labelCoordinate: CLLocationCoordinate2D {
+        (part == nil ? nil : polygons.first.flatMap(RegionGeoData.areaCentroid)) ?? RegionGeoData.centroid(of: polygons)
+    }
+}
+
+extension RegionGeoData {
+    /// The areas to draw for a region with its current forecast. A split region is
+    /// drawn as a whole, with its highest level, unless every part has a border.
+    func mapAreas(for region: RegionSummary, at date: Date) -> [ForecastMapArea] {
+        guard let whole = wholeArea(of: region, at: date) else { return [] }
+        let warnings = whole.warning?.Parts ?? []
+        let areas = warnings.compactMap { part in
+            parts[region.id]?.first { $0.id == part.Part?.id }.map {
+                ForecastMapArea(region: region, warning: part, polygons: $0.polygons)
+            }
+        }
+        return areas.isEmpty || areas.count < warnings.count ? [whole] : areas
+    }
+
+    /// The area at a position on the map. Inside a split region but outside its
+    /// parts, that is the whole region.
+    func mapArea(at coordinate: CLLocationCoordinate2D, in regions: [RegionSummary], date: Date) -> ForecastMapArea? {
+        guard let feature = containingRegion(at: coordinate),
+              let region = regions.first(where: { $0.id == feature.id }) else { return nil }
+        return mapAreas(for: region, at: date).first { area in
+            area.polygons.contains { Self.pointInPolygon(point: coordinate, polygon: $0) }
+        } ?? wholeArea(of: region, at: date)
+    }
+
+    private func wholeArea(of region: RegionSummary, at date: Date) -> ForecastMapArea? {
+        polygon(for: region.id).map {
+            let warning = ForecastSelection.warning(in: region.AvalancheWarningList, day: .today, at: date)
+            return ForecastMapArea(region: region, warning: warning, polygons: $0)
+        }
     }
 }

@@ -6,7 +6,9 @@ struct RegionDetail: View {
     let selectedRegion: RegionSummary
     @Binding var selectedWarningID: Int?
     let warnings: [AvalancheWarningDetailed]
-    @State private var showWarningText = false
+    /// The part of a split region to show first, and the one the person is in.
+    var firstPartID: Int? = nil
+    var localPartID: Int? = nil
     @State private var translation = WarningTranslationModel()
     @State private var division: ColumnDivision?
     @AppStorage("showRegionSiriTip") private var showSiriTip = true
@@ -50,40 +52,12 @@ struct RegionDetail: View {
                         .padding(.top, 8)
                 }
 
-                VStack(spacing: 0) {
-                    ForecastSummaryCard(
-                        warning: selectedWarning,
-                        showsRegionName: false,
-                        translatedTexts: translation.texts,
-                        translatedLanguageCode: translation.isTranslated ? translation.languageCode : nil)
-                    if selectedWarning.hasActiveEmergencyWarning,
-                        let emergencyWarning = selectedWarning.EmergencyWarning
-                    {
-                        EmergencyWarningBanner(
-                            message: emergencyWarning,
-                            textLanguageCode: translation.isTranslated
-                                ? translation.languageCode : selectedWarning.textLanguageCode,
-                            translatedTexts: translation.texts)
-                    }
-                }
-                .frame(maxWidth: 600)
-                .cornerRadius(10)
-                .padding()
-                .sheet(
-                    isPresented: $showWarningText,
-                    content: {
-                        MainWarningTextView(
-                            selectedWarning: selectedWarning,
-                            isShowingSheet: $showWarningText,
-                            translatedTexts: translation.texts,
-                            translatedLanguageCode: translation.isTranslated ? translation.languageCode : nil)
-                    }
-                )
-                .onTapGesture(perform: {
-                    showWarningText = true
-                })
-                .accessibilityAction(named: Text("Details")) {
-                    showWarningText = true
+                // One card per part when the provider has split the region.
+                // Identified by part, which is the same every day, so that an open
+                // sheet keeps its part when a new position changes the order.
+                ForEach(selectedWarning.forecasts(startingWith: firstPartID), id: \.Part?.id) { forecast in
+                    RegionForecastCard(
+                        warning: forecast, isCurrentPosition: isCurrentPosition(forecast), translation: translation)
                 }
             }
 
@@ -107,18 +81,29 @@ struct RegionDetail: View {
     private var problemsColumn: some View {
         VStack(alignment: .leading) {
             if let selectedWarning = selectedWarning {
-                if let problems = selectedWarning.AvalancheProblems {
+                if selectedWarning.forecasts.contains(where: { $0.AvalancheProblems != nil }) {
                     VStack(alignment: .leading) {
                         Text("Avalanche problems").font(.headline)
                             .padding(.horizontal)
-                        ForEach(problems) { problem in
-                            AvalancheProblemView(
-                                problem: problem,
-                                textLanguageCode: translation.isTranslated
-                                    ? translation.languageCode : selectedWarning.textLanguageCode,
-                                translatedTexts: translation.texts
-                            )
-                            .padding()
+                        ForEach(selectedWarning.forecasts(startingWith: firstPartID)) { forecast in
+                            if let problems = forecast.AvalancheProblems, !problems.isEmpty {
+                                if let part = forecast.Part {
+                                    ForecastPartHeading(
+                                        part: part, regionID: forecast.RegionId,
+                                        textLanguageCode: forecast.textLanguageCode,
+                                        isCurrentPosition: isCurrentPosition(forecast))
+                                        .padding([.horizontal, .top])
+                                }
+                                ForEach(problems) { problem in
+                                    AvalancheProblemView(
+                                        problem: problem,
+                                        textLanguageCode: translation.isTranslated
+                                            ? translation.languageCode : forecast.textLanguageCode,
+                                        translatedTexts: translation.texts
+                                    )
+                                    .padding()
+                                }
+                            }
                         }
                     }
                     .frame(maxWidth: 600)
@@ -129,6 +114,10 @@ struct RegionDetail: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func isCurrentPosition(_ forecast: AvalancheWarningDetailed) -> Bool {
+        forecast.Part.map { $0.id == localPartID } ?? false
     }
 
     private var translateButton: some View {
@@ -165,6 +154,46 @@ struct RegionDetail: View {
         }
     }
 
+}
+
+/// A bulletin's summary and emergency warning. Tapping it opens the full text.
+private struct RegionForecastCard: View {
+    let warning: AvalancheWarningDetailed
+    let isCurrentPosition: Bool
+    let translation: WarningTranslationModel
+    @State private var showWarningText = false
+
+    private var translatedLanguageCode: String? { translation.isTranslated ? translation.languageCode : nil }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForecastSummaryCard(
+                warning: warning,
+                showsRegionName: false,
+                part: warning.Part,
+                isCurrentPosition: isCurrentPosition,
+                translatedTexts: translation.texts,
+                translatedLanguageCode: translatedLanguageCode)
+            if warning.hasActiveEmergencyWarning, let emergencyWarning = warning.EmergencyWarning {
+                EmergencyWarningBanner(
+                    message: emergencyWarning,
+                    textLanguageCode: translatedLanguageCode ?? warning.textLanguageCode,
+                    translatedTexts: translation.texts)
+            }
+        }
+        .frame(maxWidth: 600)
+        .cornerRadius(10)
+        .padding()
+        .sheet(isPresented: $showWarningText) {
+            MainWarningTextView(
+                selectedWarning: warning,
+                isShowingSheet: $showWarningText,
+                translatedTexts: translation.texts,
+                translatedLanguageCode: translatedLanguageCode)
+        }
+        .onTapGesture { showWarningText = true }
+        .accessibilityAction(named: Text("Details")) { showWarningText = true }
+    }
 }
 
 #Preview("Region Detail") {

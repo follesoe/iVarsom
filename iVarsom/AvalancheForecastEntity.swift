@@ -54,7 +54,7 @@ struct AvalancheForecastEntity: AppEntity {
         regionID = warning.RegionId
         id = "\(warning.RegionId)|\(snapshot.language)|\(warning.RegId)"
             + (archiveDay.map { "|" + Self.dayFormat(regionID: warning.RegionId).format($0) } ?? "")
-        region = warning.RegionName
+        region = warning.displayName
         forecastDate = warning.ValidFrom
         dangerLevel = Int(warning.DangerLevel.rawValue).flatMap { (1...5).contains($0) ? $0 : nil }
         summary = warning.MainText
@@ -99,7 +99,7 @@ struct AvalancheForecastEntity: AppEntity {
                 }
                 guard parts.count == 3, let regionID = Int(parts[0]), let warningID = Int(parts[2]),
                       let snapshot = await store.load(regionID: regionID, language: String(parts[1]), now: now),
-                      let warning = snapshot.warnings.first(where: {
+                      let warning = snapshot.warnings.flatMap(\.withParts).first(where: {
                           $0.RegId == warningID && $0.validityEnd > now && $0.PublishTime <= now
                       }) else { continue }
                 entities.append(AvalancheForecastEntity(warning: warning, snapshot: snapshot, isCached: true))
@@ -122,7 +122,7 @@ struct AvalancheForecastEntity: AppEntity {
             let day = midnight.addingTimeInterval(12 * 3600)
             let now = now()
             guard let warnings = try? await archive(language).loadWarnings(on: day, regionID: regionID),
-                let warning = warnings.first(where: { $0.RegId == warningID })
+                let warning = warnings.flatMap(\.withParts).first(where: { $0.RegId == warningID })
             else { return nil }
             let snapshot = ForecastSnapshot(
                 regionID: regionID, language: key, requestStartedAt: now, downloadedAt: now, warnings: warnings)

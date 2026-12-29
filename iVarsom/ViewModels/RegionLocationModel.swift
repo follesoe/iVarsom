@@ -8,7 +8,10 @@ final class RegionLocationModel {
     private(set) var authorizationStatus: CLAuthorizationStatus?
     private(set) var isRefreshing = false
     private(set) var coordinate: Location2D?
+    /// The region the person is in or nearest to, with their own part's forecast
+    /// on days it is split.
     private(set) var region: RegionSummary?
+    private(set) var forecastLocation: ForecastLocation?
     private let manager: any LocationProviding
     private let repository: any WarningRepositoryProviding
     private let now: () -> Date
@@ -54,22 +57,27 @@ final class RegionLocationModel {
             guard authorized else {
                 coordinate = nil
                 region = nil
+                forecastLocation = nil
                 return
             }
             guard let location = try await manager.updateLocation() else { return }
             try Task.checkCancellation()
             guard requestID == request else { return }
             coordinate = location
-            guard let feature = RegionGeoData.load()?.findNearestRegion(at: location) else { return }
-            if let knownRegion = regions.first(where: { $0.id == feature.id }) {
-                region = knownRegion
+            guard let geoData = RegionGeoData.load(), let nearest = geoData.nearestLocation(at: location) else { return }
+            if let knownRegion = regions.first(where: { $0.id == nearest.regionID }) {
+                region = knownRegion.forecast(inPart: nearest.partID)
+                forecastLocation = nearest
                 return
             }
             let warnings = try await repository.loadSummaries(
-                WarningRequest(regionID: feature.id, date: now(), daysBefore: 0, daysAfter: 2))
+                WarningRequest(regionID: nearest.regionID, date: now(), daysBefore: 0, daysAfter: 2))
             try Task.checkCancellation()
             guard requestID == request else { return }
-            region = RegionSummary(Id: feature.id, Name: feature.name, TypeName: "A", AvalancheWarningList: warnings)
+            let name = geoData.features.first { $0.id == nearest.regionID }?.name ?? ""
+            region = RegionSummary(Id: nearest.regionID, Name: name, TypeName: "A", AvalancheWarningList: warnings)
+                .forecast(inPart: nearest.partID)
+            forecastLocation = nearest
         } catch { /* Optional location failures preserve the last known region. */  }
     }
 }

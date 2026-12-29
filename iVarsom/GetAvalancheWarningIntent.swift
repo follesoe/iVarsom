@@ -40,9 +40,9 @@ struct GetAvalancheWarningIntent: AppIntent {
         let language = answerLanguage
         do {
             guard let id = Int(region.id) else { throw ForecastError.invalidRegion }
-            let resolvedID = try await ForecastRegionResolver.resolveForIntent(id)
+            let location = try await ForecastRegionResolver.resolveForIntent(id)
             let result = try await ForecastLookup.live(language: language.forecastLanguage)
-                .forecast(regionID: resolvedID, day: day)
+                .forecast(at: location, day: day)
             return result.intentResult(isVoiceOnly: isVoiceOnly, language: language)
         } catch let error as ForecastError {
             throw error.worded(in: language)
