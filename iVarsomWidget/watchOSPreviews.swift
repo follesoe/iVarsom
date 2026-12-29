@@ -1,3 +1,4 @@
+#if DEBUG
 import WidgetKit
 import SwiftUI
 import Intents
@@ -18,12 +19,16 @@ func createEntry(currentWarning: AvalancheWarningSimple,
         configuration: SelectRegion(),
         relevance: TimelineEntryRelevance(score: 1.0),
         hasError: false,
-        errorMessage: nil);
+        errorMessage: nil,
+        downloadedAt: Date.current);
 }
 
 #Preview("Inline", as: .accessoryInline) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -31,6 +36,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Circular", as: .accessoryCircular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -38,6 +46,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Corner", as: .accessoryCorner) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -45,6 +56,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Rectangular", as: .accessoryRectangular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -52,5 +66,10 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Rectangular Error", as: .accessoryRectangular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     errorEntry
 }
+
+#endif

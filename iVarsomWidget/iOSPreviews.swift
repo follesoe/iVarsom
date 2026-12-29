@@ -1,3 +1,4 @@
+#if DEBUG
 import WidgetKit
 import SwiftUI
 import Intents
@@ -18,12 +19,16 @@ func createEntry(currentWarning: AvalancheWarningSimple,
         configuration: SelectRegion(),
         relevance: TimelineEntryRelevance(score: 1.0),
         hasError: false,
-        errorMessage: nil);
+        errorMessage: nil,
+        downloadedAt: Date.current);
 }
 
 #Preview("Inline", as: .accessoryInline) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -31,6 +36,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Circular", as: .accessoryCircular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -38,6 +46,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Rectangular", as: .accessoryRectangular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -45,12 +56,18 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Error State Small", as: .systemSmall) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     errorEntry
 }
 
 #Preview("Level 2 Small", as: .systemSmall) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel2,
                 allWarnings: [testWarningLevel2])
 }
@@ -58,6 +75,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Level 3 Small", as: .systemSmall) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -65,6 +85,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Level 4 Medium", as: .systemMedium) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel4,
                 allWarnings: [testWarningLevel4])
 }
@@ -72,6 +95,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Level 0 Medium", as: .systemMedium) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel0,
                 allWarnings: [testWarningLevel0])
 }
@@ -79,6 +105,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Large", as: .systemLarge) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -86,6 +115,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Extra Large", as: .systemExtraLarge) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -94,6 +126,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("Extra Large Portrait", as: .systemExtraLargePortrait) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -103,6 +138,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("StandBy Small", as: .systemSmall) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
@@ -110,6 +148,9 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("StandBy Rectangular", as: .accessoryRectangular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarnings[0],
                 allWarnings: testWarnings)
 }
@@ -117,6 +158,11 @@ func createEntry(currentWarning: AvalancheWarningSimple,
 #Preview("StandBy Circular", as: .accessoryCircular) {
     iVarsomWidget()
 } timeline: {
+    WidgetPreviewFixtures.longText
+    WidgetPreviewFixtures.iceland
+    WidgetPreviewFixtures.unavailable
     createEntry(currentWarning: testWarningLevel3,
                 allWarnings: [testWarningLevel3])
 }
+
+#endif

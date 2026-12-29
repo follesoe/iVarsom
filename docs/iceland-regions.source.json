@@ -1,0 +1,53 @@
+{
+  "retrieved_on": "2026-11-20",
+  "publisher": "Icelandic Meteorological Office",
+  "website": "https://www.gottvedur.is/snjoflod/en/",
+  "frontend_build": "721ec55534b16380179d812913ce097b5d873784",
+  "frontend_map_chunk": "2a2m5fqmf6vfk.js",
+  "map_style": "https://api.maptiler.com/maps/0198eb2a-2f0a-7b44-8b93-117a89ccc86e/style.json",
+  "map_layer": "Avalanche areas",
+  "source_type": "geojson",
+  "source_dataset_id": "019c9a28-9757-78c1-bd0f-1de9efc9be48",
+  "source_url_without_access_key": "https://api.maptiler.com/data/019c9a28-9757-78c1-bd0f-1de9efc9be48/features.json",
+  "join_property": "region_id",
+  "forecast_api": "https://www.gottvedur.is/snjoflod/api/avalanche/",
+  "validation": "All five geometry bounding boxes exactly match the website avalancheRegions metadata; region IDs exactly match forecast API identifiers.",
+  "general_data_terms": "https://en.vedur.is/about-imo/the-web/conditions",
+  "coordinate_checks": [
+    {
+      "region": "VN",
+      "rings": 1,
+      "allClosed": true,
+      "coordinatesInRange": true,
+      "vertices": 2281
+    },
+    {
+      "region": "AF",
+      "rings": 1,
+      "allClosed": true,
+      "coordinatesInRange": true,
+      "vertices": 1817
+    },
+    {
+      "region": "SV",
+      "rings": 1,
+      "allClosed": true,
+      "coordinatesInRange": true,
+      "vertices": 249
+    },
+    {
+      "region": "EY",
+      "rings": 1,
+      "allClosed": true,
+      "coordinatesInRange": true,
+      "vertices": 978
+    },
+    {
+      "region": "TN",
+      "rings": 1,
+      "allClosed": true,
+      "coordinatesInRange": true,
+      "vertices": 1109
+    }
+  ]
+}

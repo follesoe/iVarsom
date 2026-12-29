@@ -1,35 +1,14 @@
 import SwiftUI
 
-enum DataSourceType {
-    case norway
-    case sweden
-    case both
-}
-
 struct DataSourceView: View {
-    var source: DataSourceType = .both
+    var countries: [Country] = Country.allCases
 
     var body: some View {
-        Text(attributionText)
-            .font(.footnote)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-    }
-
-    private var attributionText: String {
-        switch source {
-        case .norway:
-            return String(localized: "Data from The Norwegian Avalanche Warning Service.")
-        case .sweden:
-            return String(localized: "Data from Swedish Environmental Protection Agency.")
-        case .both:
-            return String(localized: "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency.")
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(countries) { country in Text(country.attribution) }
         }
-    }
-}
-
-struct DataSourceView_Previews: PreviewProvider {
-    static var previews: some View {
-        DataSourceView()
+        .font(.footnote)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
     }
 }

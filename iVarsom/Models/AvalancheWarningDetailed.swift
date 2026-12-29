@@ -31,6 +31,7 @@ struct AvalancheWarningDetailed: Sendable, Codable, AvalancheWarningProtocol {
     var MainText: String
     var LangKey: Int
     var BulletinValidFrom: Date?
+    var DownloadedAt: Date?
 
     var hasActiveEmergencyWarning: Bool {
         guard let warning = EmergencyWarning, !warning.isEmpty else { return false }

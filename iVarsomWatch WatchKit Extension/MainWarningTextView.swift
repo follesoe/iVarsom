@@ -22,6 +22,11 @@ struct MainWarningTextView: View {
                 Text("Published: \(pubTime)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let downloaded = selectedWarning.DownloadedAt {
+                    Text("Downloaded: \(downloaded.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .font(.body)
             .scenePadding()

@@ -7,12 +7,7 @@ struct AvalancheWatchMapView: View {
     var selectRegion: (RegionSummary) -> Void
     var locate: () async -> Location2D?
     @State private var geoData: RegionGeoData?
-    @State private var cameraPosition: MapCameraPosition = .region(
-        MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 65, longitude: 14),
-            span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: 10)
-        )
-    )
+    @State private var mapCamera = RegionMapCamera()
     @State private var showAnnotations = false
     @State private var zoomedIn = false
     private let annotationThreshold: Double = 8
@@ -20,7 +15,7 @@ struct AvalancheWatchMapView: View {
 
     var body: some View {
         MapReader { proxy in
-            Map(position: $cameraPosition) {
+            Map(position: $mapCamera.position) {
                 if let geoData = geoData {
                     ForEach(regions, id: \.Id) { region in
                         if let feature = geoData.features.first(where: { $0.id == region.Id }) {
@@ -88,14 +83,10 @@ struct AvalancheWatchMapView: View {
         }
         .task {
             geoData = RegionGeoData.load()
+            mapCamera.updateCountries(Set(regions.map { Country.from(regionId: $0.id) }))
             if let location = await locate() {
                 withAnimation {
-                    cameraPosition = .region(
-                        MKCoordinateRegion(
-                            center: location,
-                            span: MKCoordinateSpan(latitudeDelta: 1.5, longitudeDelta: 1.5)
-                        )
-                    )
+                    _ = mapCamera.centerOnLocation(location, span: 1.5)
                 }
             }
         }

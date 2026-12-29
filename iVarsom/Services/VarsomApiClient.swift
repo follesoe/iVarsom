@@ -31,11 +31,7 @@ protocol VarsomAPIProviding: Sendable {
 actor VarsomApiClient: VarsomAPIProviding {
 
     public nonisolated static func currentLang() -> Language {
-        let identifier = Locale.current.identifier
-        if identifier.starts(with: "nb") || identifier.starts(with: "sv") {
-            return .norwegian
-        }
-        return .english
+        language(for: Locale.current)
     }
 
     /// The bulletin language for a person's locale, such as the language of a
@@ -44,6 +40,7 @@ actor VarsomApiClient: VarsomAPIProviding {
     public nonisolated static func language(for locale: Locale) -> Language {
         switch locale.language.languageCode?.identifier {
         case "nb", "no", "sv": .norwegian
+        case "is": .icelandic
         default: .english
         }
     }
@@ -51,11 +48,13 @@ actor VarsomApiClient: VarsomAPIProviding {
     public enum Language: Sendable, CustomStringConvertible {
         case norwegian
         case english
+        case icelandic
 
         var description: String {
             switch self {
             case .norwegian: return "1"
-            case .english: return "2"
+            // Varsom only offers Norwegian and English; Icelandic uses English there.
+            case .english, .icelandic: return "2"
             }
         }
     }

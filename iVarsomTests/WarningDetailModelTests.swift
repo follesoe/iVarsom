@@ -11,7 +11,7 @@ struct WarningDetailModelTests {
 
     private func model() -> WarningDetailModel {
         let repository = WarningRepository(
-            norway: norway, sweden: sweden, cache: CacheService(directory: directory.url))
+            norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: CacheService(directory: directory.url))
         let model = WarningDetailModel(repository: repository, now: { Fixtures.date })
         model.selectRegion(3003)
         return model

@@ -11,7 +11,7 @@
             regions.forEach { favorites.addFavorite($0.id) }
             return RegionBrowserModel(
                 repository: PreviewRepository(regions: regions),
-                locationManager: PreviewLocation(), favorites: favorites)
+                locationManager: PreviewLocation(), favorites: favorites, countryPreferences: CountryPreferences(defaults: defaults))
         }
 
         static func reviewPrompt() -> ReviewPromptService { ReviewPromptService(defaults: defaults) }

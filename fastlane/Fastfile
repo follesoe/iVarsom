@@ -12,12 +12,20 @@ METADATA_IOS = File.join(FASTLANE_DIR, "metadata_ios")
 METADATA_OSX = File.join(FASTLANE_DIR, "metadata_osx")
 SCREENSHOTS_IOS = File.join(FASTLANE_DIR, "screenshots_ios")
 SCREENSHOTS_OSX = File.join(FASTLANE_DIR, "screenshots_osx")
+require_relative "lib/release_assets"
 
 platform :ios do
-  desc "Prepare iOS and macOS release drafts, metadata and screenshots (version:6.0)"
+  desc "Validate local store copy, screenshot dimensions, PNG format and per-device counts"
+  lane :validate_release do
+    ReleaseAssets.validate!(platform: "ios", metadata: METADATA_IOS, screenshots: SCREENSHOTS_IOS)
+    ReleaseAssets.validate!(platform: "osx", metadata: METADATA_OSX, screenshots: SCREENSHOTS_OSX)
+  end
+
+  desc "Prepare iOS and macOS release drafts, metadata and screenshots (version:6.1)"
   lane :prepare_release do |options|
     version = options[:version].to_s
-    UI.user_error!("Specify a release version, for example version:6.0") unless version.match?(/\A\d+\.\d+(?:\.\d+)?\z/)
+    UI.user_error!("Specify a release version, for example version:6.1") unless version.match?(/\A\d+\.\d+(?:\.\d+)?\z/)
+    validate_release
 
     [
       ["ios", METADATA_IOS, SCREENSHOTS_IOS],
@@ -31,7 +39,7 @@ platform :ios do
         edit_live: false,
         skip_binary_upload: true,
         skip_screenshots: false,
-        overwrite_screenshots: false,
+        overwrite_screenshots: true,
         skip_metadata: false,
         force: true,
         precheck_include_in_app_purchases: false,
@@ -41,12 +49,26 @@ platform :ios do
     end
   end
 
+  desc "Capture an iPhone/iPad screen (locale:en-US device:<UDID> name:01_iphone_iceland)"
+  lane :capture_simulator do |options|
+    # fastlane parses the Norwegian locale argument `locale:no` as false.
+    locale = options[:locale] == false ? "no" : options[:locale]
+    UI.user_error!("Specify locale, device and name") unless locale && options[:device] && options[:name]
+    sh(
+      File.join(FASTLANE_DIR, "..", "scripts", "screenshots_simulator.sh"),
+      "--locale", locale.to_s,
+      "--device", options[:device].to_s,
+      "--name", options[:name].to_s
+    )
+  end
+
   desc "Capture a Duo display (locale:en-US display:outer|inner name:forecast)"
   lane :capture_duo do |options|
-    UI.user_error!("Specify locale:en-US (or no, sv, etc.) and display:outer|inner") unless options[:locale] && options[:display]
+    locale = options[:locale] == false ? "no" : options[:locale]
+    UI.user_error!("Specify locale:en-US (or no, sv, etc.) and display:outer|inner") unless locale && options[:display]
     sh(
       File.join(FASTLANE_DIR, "..", "scripts", "screenshots_duo.sh"),
-      "--locale", options[:locale].to_s,
+      "--locale", locale.to_s,
       "--display", options[:display].to_s,
       "--device", (options[:device] || "iPhone Duo").to_s,
       "--", (options[:name] || "screenshot").to_s

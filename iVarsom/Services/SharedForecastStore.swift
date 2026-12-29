@@ -25,8 +25,9 @@ actor SharedForecastStore {
     }
 
     static func languageKey(regionID: Int, language: VarsomApiClient.Language) -> String {
-        // Both providers offer English and a native-language bulletin.
-        "\(Country.from(regionId: regionID) == .sweden ? "sweden" : "norway")-\(language.description)"
+        let country = Country.from(regionId: regionID)
+        let code = country == .iceland ? (language == .icelandic ? "is" : "en") : language.description
+        return "\(country.rawValue)-\(code)"
     }
 
     func load(regionID: Int, language: String, now: Date) -> ForecastSnapshot? {

@@ -1,1 +1,1 @@
-varsom,lavinprognoser,ski touring,backcountry,splitboard,snowboard,freeride,snow,bulletin,widget
+varsom,lavinprognoser,vedur,ski touring,backcountry,splitboard,snowboard,freeride,bulletin,widget

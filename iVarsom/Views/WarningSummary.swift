@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A reading layout for the app and share images. Widgets retain their compact,
-/// fixed-height summary below.
+/// A reading layout for the app and share images. Widgets use the bounded
+/// summary below.
 struct ForecastSummaryCard: View {
     let warning: any AvalancheWarningProtocol
     var showsRegionName = true
@@ -75,44 +75,43 @@ struct WarningSummary: View {
     }
     
     var body: some View {        
-        let warningDate = warning.formattedForecastDate(.init(date: .complete, time: .omitted))
-        HStack {
-            WarningSymbolLevel(dangerLevel: warning.DangerLevel, size: compact ? 38 : 54)
-                .frame(width: compact ? 70 : 90)
-                .padding(.top, compact ? 4 : 8)
-                .padding(.bottom, compact ? 4 : 8)
-                .speechLocale(warning.textLanguageCode)
-            VStack(alignment: .leading) {
-                if !compact { Spacer() }
+        let warningDate = warning.formattedForecastDate(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        HStack(spacing: 8) {
+            GeometryReader { geometry in
+                WarningSymbolLevel(
+                    dangerLevel: warning.DangerLevel,
+                    size: min(compact ? 44 : 54, max(24, (geometry.size.height - 12) / 2.4)))
+            }
+            .frame(width: compact ? 64 : 80)
+            .speechLocale(warning.textLanguageCode)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(includeLocationIcon ?
                      "\(Image(systemName: "location.fill")) \(warningDate)" :
                         "\(warningDate)")
                     .textCase(.uppercase)
                     .font(.caption2)
                     .foregroundColor(textColor)
-                    .padding(.top, compact ? 2 : 6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(2)
                 Text(warning.RegionName)
                     .font(regionNameFont)
                     .fontWeight(.bold)
                     .foregroundColor(textColor)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 2)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .layoutPriority(1)
                     .speechLocale(for: warning.RegionId)
                 Text(translatedTexts[warning.MainText] ?? warning.MainText)
                     .font(mainTextFont)
                     .foregroundColor(textColor)
-                    .padding(.bottom, compact ? 2 : 6)
-                    .padding(.trailing, 4)
                     .lineLimit(mainTextLineLimit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .speechLocale(translatedLanguageCode ?? warning.textLanguageCode)
-                if !compact { Spacer() }
             }
-            .padding(.top, compact ? 4 : 12)
-            .padding(.bottom, compact ? 4 : 12)
-            Spacer()
+            .padding(.vertical, 8)
             DangerScale(dangerLevel: warning.DangerLevel)
-                .frame(width: 12)
+                .frame(width: 8)
         }
         .background(DangerGradient(dangerLevel: warning.DangerLevel))
     }

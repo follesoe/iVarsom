@@ -5,7 +5,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-  echo "Usage: $0 <version> (for example: $0 6.0)" >&2
+  echo "Usage: $0 <version> (for example: $0 6.1)" >&2
   exit 1
 fi
 
