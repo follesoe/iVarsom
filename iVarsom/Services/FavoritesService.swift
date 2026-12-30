@@ -68,6 +68,15 @@ final class FavoritesService {
         save(ids.filter { $0 != id })
     }
 
+    /// Puts these favorites in a new order. Any others, such as those in a hidden
+    /// country, keep their places.
+    func reorder(_ order: [Int]) {
+        let moved = Set(order)
+        guard moved.count == order.count, moved.isSubset(of: ids) else { return }
+        var next = order.makeIterator()
+        save(ids.map { moved.contains($0) ? next.next()! : $0 })
+    }
+
     /// Cloud snapshots include removals. Unioning them with local values would
     /// resurrect deleted favorites every time another device synchronizes.
     func syncFromCloud() {

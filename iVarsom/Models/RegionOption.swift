@@ -63,4 +63,13 @@ struct RegionOption: Codable, Identifiable {
     public static let allOptions = [currentPositionOption] + regions
     public static let currentPositionOption = RegionOption(id: 1, name: String(localized: "Current position"))
     public static let defaultOption = RegionOption(id: 3022, name: "Trollheimen")
+
+    /// The region of a new widget: the first favorite in the chosen countries.
+    static func widgetDefault(
+        favorites: [Int] = FavoritesService.savedFavorites(), countries: Set<Country> = CountryPreferences.savedCountries()
+    ) -> RegionOption {
+        let options = options(in: countries, includeLocation: false)
+        return favorites.lazy.compactMap { id in options.first { $0.id == id } }.first
+            ?? options.first { $0.id == defaultOption.id } ?? options.first ?? defaultOption
+    }
 }

@@ -25,7 +25,10 @@ actor SharedForecastStore {
     }
 
     static func languageKey(regionID: Int, language: VarsomApiClient.Language) -> String {
-        let country = Country.from(regionId: regionID)
+        languageKey(country: Country.from(regionId: regionID), language: language)
+    }
+
+    static func languageKey(country: Country, language: VarsomApiClient.Language) -> String {
         let code = country == .iceland ? (language == .icelandic ? "is" : "en") : language.description
         return "\(country.rawValue)-\(code)"
     }

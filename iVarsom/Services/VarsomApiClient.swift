@@ -16,9 +16,16 @@ protocol HTTPTransport: Sendable {
 
 struct URLSessionTransport: HTTPTransport {
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        try await URLSession.shared.data(for: request)
+        #if DEBUG
+            if let recording = ForecastRecording.current {
+                return try await recording.data(for: request, from: URLSession.shared)
+            }
+        #endif
+        return try await URLSession.shared.data(for: request)
     }
 }
+
+extension URLSession: HTTPTransport {}
 
 protocol VarsomAPIProviding: Sendable {
     func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary]
@@ -90,7 +97,7 @@ actor VarsomApiClient: VarsomAPIProviding {
         var regions: [RegionSummary] = try await getData(url: url)
 
         for (index, region) in regions.enumerated() {
-            regions[index].AvalancheWarningList = setUniqueRegId(warnings: region.AvalancheWarningList)
+            regions[index].AvalancheWarningList = summaries(region.AvalancheWarningList, lang: lang)
         }
 
         return regions
@@ -117,8 +124,7 @@ actor VarsomApiClient: VarsomAPIProviding {
         guard
             let url = URL(string: "\(baseUrl)/AvalancheWarningByRegion/Simple/\(regionId)/\(lang)/\(fromArg)/\(toArg)")
         else { throw VarsomError.invalidUrlError }
-        let warnings: [AvalancheWarningSimple] = try await getData(url: url)
-        return setUniqueRegId(warnings: warnings)
+        return summaries(try await getData(url: url), lang: lang)
     }
 
     public func loadWarnings(lang: Language, coordinate: CLLocationCoordinate2D, from: Date, to: Date) async throws
@@ -132,8 +138,7 @@ actor VarsomApiClient: VarsomAPIProviding {
                     "\(baseUrl)/AvalancheWarningByCoordinates/Simple/\(coordinate.latitude)/\(coordinate.longitude)/\(lang)/\(fromArg)/\(toArg)"
             )
         else { throw VarsomError.invalidUrlError }
-        let warnings: [AvalancheWarningSimple] = try await getData(url: url)
-        return setUniqueRegId(warnings: warnings)
+        return summaries(try await getData(url: url), lang: lang)
     }
 
     public func loadWarningsDetailed(lang: Language, regionId: Int, from: Date, to: Date) async throws
@@ -144,8 +149,23 @@ actor VarsomApiClient: VarsomAPIProviding {
         guard
             let url = URL(string: "\(baseUrl)/AvalancheWarningByRegion/Detail/\(regionId)/\(lang)/\(fromArg)/\(toArg)")
         else { throw VarsomError.invalidUrlError }
-        let warnings: [AvalancheWarningDetailed] = try await getData(url: url)
+        var warnings: [AvalancheWarningDetailed] = try await getData(url: url)
+        // The forecaster numbers the problems, and varsom.no lists them that way. The
+        // answer has them in any order.
+        for index in warnings.indices {
+            warnings[index].AvalancheProblems?.sort { $0.AvalancheProblemId < $1.AvalancheProblemId }
+        }
         return setUniqueRegId(warnings: warnings)
+    }
+
+    /// The short format names the language a bulletin was first written in, not that
+    /// of the text it contains, which follows the request.
+    private func summaries(_ warnings: [AvalancheWarningSimple], lang: Language) -> [AvalancheWarningSimple] {
+        setUniqueRegId(warnings: warnings).map { warning in
+            var warning = warning
+            warning.LangKey = lang == .norwegian ? 1 : 2
+            return warning
+        }
     }
 
     private func setUniqueRegId<T: UniqueRegIdSettable>(warnings: [T]) -> [T] {

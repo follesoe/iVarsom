@@ -16,8 +16,11 @@
 /* Data source - both countries */
 "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency." = "Datos del Servicio Noruego de Alerta de Avalanchas y la Agencia Sueca de Protección Ambiental.";
 
-/* Section header for favorites */
-"Favorites" = "Favoritos";
+/* The regions list: its title, and the actions on a favorite */
+"Avalanche danger" = "Peligro de avalanchas";
+"Favorite" = "Favorito";
+"Move Up" = "Mover hacia arriba";
+"Move Down" = "Mover hacia abajo";
 
 /* Section header for Norwegian regions */
 "Norway" = "Noruega";
@@ -45,6 +48,10 @@
 
 /* Loading text on details view */
 "Loading Details" = "Cargando detalles…";
+
+/* The forecast page while only the danger level is known */
+"Loading avalanche problems…" = "Cargando problemas de avalanchas…";
+"The full forecast could not be loaded." = "No se pudo cargar la predicción completa.";
 
 /* Loading text for warnings with region name */
 "Loading warnings for %@" = "Cargando la predicción de %@…";
@@ -75,12 +82,6 @@
 
 /* Published date/time format */
 "Published: %@" = "Publicado: %@";
-
-/* Avalanche problem */
-"Avalanche problem" = "Problema de avalanchas";
-
-/* Avalanche problems */
-"Avalanche problems" = "Problemas de avalanchas";
 
 /* Link text */
 "Read complete warning on Varsom.no." = "Leer la predicción completa en Varsom.no";
@@ -115,6 +116,9 @@
 /* Map tab title */
 "Map" = "Mapa";
 
+/* The small map on a region's forecast page */
+"Show on Map" = "Mostrar en el mapa";
+
 /* Accessibility - Danger level with number and name */
 "Danger level %@, %@" = "Nivel de peligro %@, %@";
 
@@ -123,6 +127,9 @@
 
 /* Accessibility - All aspects exposed */
 "All aspects exposed" = "Todas las orientaciones afectadas";
+
+/* Below a drawing of the exposed aspects, when all are */
+"All aspects" = "Todas las orientaciones";
 
 /* Accessibility - No aspects exposed */
 "No aspects exposed" = "Ninguna orientación afectada";
@@ -159,6 +166,24 @@
 "Danger stable" = "Peligro sin cambios";
 "Danger falling" = "Peligro en descenso";
 
+/* When the danger changes during the day. %@ is a time, such as 15:00 */
+"Danger increasing from %@" = "Peligro en aumento a partir de las %@";
+"Danger decreasing from %@" = "Peligro en descenso a partir de las %@";
+
+/* The same beside the danger level, where there is little room */
+"Rising from %@" = "En aumento a partir de las %@";
+"Falling from %@" = "En descenso a partir de las %@";
+
+/* Heading for the provider's advice for travel in avalanche terrain */
+"Travel advice" = "Consejos de desplazamiento";
+
+/* Headings for the weather and snowpack on the forecast page */
+"Mountain weather" = "Tiempo en la montaña";
+"Snowpack" = "Manto nivoso";
+"Weak layers" = "Capas débiles";
+"Recent avalanches" = "Avalanchas recientes";
+"Observations" = "Observaciones";
+
 /* Share menu option for summary only */
 "Share summary" = "Compartir resumen";
 
@@ -177,8 +202,8 @@
 /* Translation in progress indicator */
 "Translating..." = "Traduciendo…";
 
-/* Indicator that text was machine translated from English */
-"Machine translated from English" = "Traducido automáticamente del inglés";
+/* Indicator that text was machine translated */
+"Machine translated" = "Traducido automáticamente";
 
 /* Accessibility - Compass directions */
 "North" = "Norte";
@@ -189,6 +214,16 @@
 "SouthWest" = "Suroeste";
 "West" = "Oeste";
 "NorthWest" = "Noroeste";
+
+/* Compass directions as letters, below a drawing of the exposed aspects */
+"N" = "N";
+"NE" = "NE";
+"E" = "E";
+"SE" = "SE";
+"S" = "S";
+"SW" = "SO";
+"W" = "O";
+"NW" = "NO";
 
 /* Forecast widgets and Shortcuts */
 "Forecast day" = "Día de la predicción";
@@ -202,6 +237,7 @@
 "Summary" = "Resumen";
 "Valid until" = "Válida hasta";
 "No forecast available for this day" = "No hay ninguna predicción disponible para este día.";
+"This is an example. Choose a region to see its forecast." = "Esto es un ejemplo. Elige una región para ver su predicción.";
 "Open avalanche forecast" = "Abrir predicción de avalanchas";
 "Open local forecast" = "Abrir predicción local";
 "Open the full bulletin for a region or your current position." = "Abre la predicción de una región o de tu ubicación actual.";

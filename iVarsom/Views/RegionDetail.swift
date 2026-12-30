@@ -2,17 +2,29 @@ import AppIntents
 import SwiftUI
 import Translation
 
+/// A region's forecast for the chosen day.
 struct RegionDetail: View {
     let selectedRegion: RegionSummary
     @Binding var selectedWarningID: Int?
     let warnings: [AvalancheWarningDetailed]
+    /// When the forecasts were downloaded, if they are saved ones.
+    var savedAt: Date? = nil
     /// The part of a split region to show first, and the one the person is in.
     var firstPartID: Int? = nil
     var localPartID: Int? = nil
+    /// Set while only the levels and summaries are known.
+    var pendingDetails: PendingDetails? = nil
+    var retry: () -> Void = {}
+    /// Adds a small map that leads to the large one.
+    var showOnMap: (() -> Void)? = nil
     @State private var translation = WarningTranslationModel()
     @State private var division: ColumnDivision?
+    @State private var headerHeight: CGFloat = 0
+    @State private var isHeaderBelowBar = true
     @AppStorage("showRegionSiriTip") private var showSiriTip = true
     @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 340.0
+
+    enum PendingDetails: Equatable { case loading, failed }
 
     private var selectedWarning: AvalancheWarningDetailed? {
         warnings.first { $0.id == selectedWarningID }
@@ -21,187 +33,216 @@ struct RegionDetail: View {
     var body: some View {
         let columnWidth = minimumColumnWidth
         ScrollView {
-            // Side by side when wide (iPad, Mac, iPhone Duo's inner display with
-            // the sidebar hidden), with the gap on the fold in book pose.
-            ForecastColumnsLayout(division: division, minimumColumnWidth: columnWidth) {
-                readingColumn
-                problemsColumn
+            if let selectedWarning {
+                VStack(spacing: 0) {
+                    ForecastHeader(warning: selectedWarning, localPartID: localPartID)
+                        .padding(.horizontal)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                    // Side by side when wide (iPad, Mac, iPhone Duo's inner display
+                    // with the sidebar hidden), with the gap on the fold in book pose.
+                    ForecastColumnsLayout(division: division, minimumColumnWidth: columnWidth) {
+                        summary(of: selectedWarning)
+                        problems(of: selectedWarning)
+                        // Nothing to push down when the full forecast arrives.
+                        if pendingDetails != .loading { details(of: selectedWarning) }
+                    }
+                }
+                .padding(.bottom)
+                .background(alignment: .top) {
+                    ForecastBackdrop(
+                        dangerLevel: selectedWarning.DangerLevel, regionID: selectedRegion.id,
+                        headerHeight: headerHeight)
+                }
             }
         }
         .appEntityIdentifier(EntityIdentifier(for: RegionConfigOptionAppEntity.self, identifier: String(selectedRegion.id)))
         .onGeometryChange(for: ColumnDivision?.self) { proxy in
             proxy.verticalDivision(minimumInset: columnWidth)
         } action: { division = $0 }
-        .translationTask(translation.configuration) { session in
-            await translation.translate(using: session)
-        }
-        .onChange(of: selectedWarning.map(WarningIdentity.init), initial: true) { _, _ in
-            translation.select(selectedWarning)
-        }
-        .navigationTitle(selectedRegion.Name)
-        .navigationBarTitleDisplayMode(.large)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top < headerHeight
+        } action: { _, isBelowBar in isHeaderBelowBar = isBelowBar }
+        .modifier(TranslationTasks(translation: translation))
+        .task(id: selectedWarning.map(WarningIdentity.init)) { await translation.select(selectedWarning) }
+        .navigationBarTitleDisplayMode(.inline)
+        // Black on the lighter danger colors and white on the darkest, whatever the
+        // appearance: the bar takes its color from the header below it.
+        .toolbarColorScheme(barColorScheme, for: .navigationBar)
     }
 
-    /// The summary, emergency warning and day picker.
-    private var readingColumn: some View {
-        VStack(alignment: .leading) {
-            if let selectedWarning = selectedWarning {
-                if translation.isAvailable {
-                    translateButton
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                }
+    private var barColorScheme: ColorScheme? {
+        guard isHeaderBelowBar, let level = selectedWarning?.DangerLevel, level != .unknown else { return nil }
+        return level == .level5 ? .dark : .light
+    }
 
-                // One card per part when the provider has split the region.
-                // Identified by part, which is the same every day, so that an open
-                // sheet keeps its part when a new position changes the order.
-                ForEach(selectedWarning.forecasts(startingWith: firstPartID), id: \.Part?.id) { forecast in
-                    RegionForecastCard(
-                        warning: forecast, isCurrentPosition: isCurrentPosition(forecast), translation: translation)
-                }
-            }
-
+    /// The days, summary, emergency warning, danger assessment and travel advice.
+    private func summary(of warning: AvalancheWarningDetailed) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Above the text, whose length differs from day to day, so that the
+            // days stay in place while someone steps through them.
             if warnings.count > 1 {
-                WarningDayPicker(warnings: warnings, selectedWarningID: $selectedWarningID)
-                    .padding()
+                ForecastWeekStrip(warnings: warnings, selectedWarningID: $selectedWarningID, pendingDays: pendingDays)
             }
-            #if !targetEnvironment(macCatalyst)
-            if showSiriTip, let option = RegionOption.allOptions.first(where: { $0.id == selectedRegion.id }) {
-                SiriTipView(intent: GetAvalancheWarningIntent(region: RegionConfigOptionAppEntity(option)),
-                            isVisible: $showSiriTip)
-                    .id(option.id)
-                    .padding(.horizontal)
-            }
-            #endif
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The avalanche problems and the link to the full bulletin.
-    private var problemsColumn: some View {
-        VStack(alignment: .leading) {
-            if let selectedWarning = selectedWarning {
-                if selectedWarning.forecasts.contains(where: { $0.AvalancheProblems != nil }) {
-                    VStack(alignment: .leading) {
-                        Text("Avalanche problems").font(.headline)
-                            .padding(.horizontal)
-                        ForEach(selectedWarning.forecasts(startingWith: firstPartID)) { forecast in
-                            if let problems = forecast.AvalancheProblems, !problems.isEmpty {
-                                if let part = forecast.Part {
-                                    ForecastPartHeading(
-                                        part: part, regionID: forecast.RegionId,
-                                        textLanguageCode: forecast.textLanguageCode,
-                                        isCurrentPosition: isCurrentPosition(forecast))
-                                        .padding([.horizontal, .top])
-                                }
-                                ForEach(problems) { problem in
-                                    AvalancheProblemView(
-                                        problem: problem,
-                                        textLanguageCode: translation.isTranslated
-                                            ? translation.languageCode : forecast.textLanguageCode,
-                                        translatedTexts: translation.texts
-                                    )
-                                    .padding()
-                                }
-                            }
-                        }
+            forecastAge(of: warning)
+                .padding(.horizontal, 16)
+            ForEach(forecasts(of: warning), id: \.Part?.id) { forecast in
+                if let part = forecast.Part { partHeading(part, of: forecast) }
+                if forecast.hasActiveEmergencyWarning, let message = forecast.EmergencyWarning {
+                    let shown = translation.texts(message, in: forecast.textLanguageCode)
+                    EmergencyWarningBanner(
+                        message: shown.text, textLanguageCode: shown.languageCode, font: .body,
+                        verticalPadding: 14, leadingPadding: 16)
+                        .clipShape(.rect(cornerRadius: ForecastCardStyle.cornerRadius))
+                }
+                if forecast.MainText.trimmedText != nil {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForecastLanguageRow(languageCode: forecast.textLanguageCode, translation: translation)
+                        ForecastText(translation.texts(forecast.MainText, in: forecast.textLanguageCode))
                     }
-                    .frame(maxWidth: 600)
+                    .forecastCard()
                 }
-                Link(Country.from(regionId: selectedWarning.RegionId).forecastLinkTitle,
-                     destination: selectedWarning.VarsomUrl)
-                    .padding()
+                // Right after the summary, as on varsom.no.
+                if let assessment = forecast.AvalancheDanger?.trimmedText {
+                    AssessmentCard(assessment: assessment, forecast: forecast, translation: translation)
+                }
+                if !forecast.travelAdvice.isEmpty {
+                    TravelAdviceCard(forecast: forecast, texts: translation.texts)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func isCurrentPosition(_ forecast: AvalancheWarningDetailed) -> Bool {
-        forecast.Part.map { $0.id == localPartID } ?? false
-    }
-
-    private var translateButton: some View {
-        HStack {
-            if translation.isTranslating {
-                ProgressView()
-                    .controlSize(.small)
-                Text(NSLocalizedString("Translating...", comment: "Translation in progress indicator"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                Button {
-                    translation.toggle()
-                } label: {
-                    Label(
-                        translation.isTranslated
-                            ? NSLocalizedString("Show Original", comment: "Button to show original untranslated text")
-                            : NSLocalizedString("Translate", comment: "Button to translate warning text"),
-                        systemImage: "translate"
-                    )
-                    .font(.subheadline)
+    /// The avalanche problems and the weather behind them.
+    private func problems(of warning: AvalancheWarningDetailed) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let pendingDetails { PendingDetailsCard(state: pendingDetails, retry: retry) }
+            ForEach(forecasts(of: warning), id: \.Part?.id) { forecast in
+                if let part = forecast.Part, forecast.AvalancheProblems?.isEmpty == false {
+                    partHeading(part, of: forecast)
+                }
+                ForEach(forecast.AvalancheProblems ?? []) { problem in
+                    ForecastProblemCard(
+                        problem: problem, textLanguageCode: forecast.textLanguageCode, texts: translation.texts)
+                }
+                if let weather = forecast.MountainWeather,
+                    !weather.measurements.isEmpty || weather.Comment?.trimmedText != nil
+                {
+                    MountainWeatherCard(weather: weather, forecast: forecast, translation: translation)
                 }
             }
-            Spacer()
-            if translation.isTranslated {
-                Text(
-                    NSLocalizedString(
-                        "Machine translated from English",
-                        comment: "Indicator that text was machine translated from English")
-                )
-                .font(.caption2)
+        }
+    }
+
+    /// The snowpack, where the region is and the source: a card each, so that they
+    /// can fill both columns.
+    @ViewBuilder
+    private func details(of warning: AvalancheWarningDetailed) -> some View {
+        ForEach(forecasts(of: warning), id: \.Part?.id) { forecast in
+            if !forecast.snowpackNotes.isEmpty {
+                SnowpackCard(forecast: forecast, translation: translation)
+            }
+        }
+        if let showOnMap {
+            RegionMapCard(region: selectedRegion, warning: warning.summary, showOnMap: showOnMap)
+                .fillsForecastColumn()
+        }
+        #if !targetEnvironment(macCatalyst)
+        if showSiriTip, let option = RegionOption.allOptions.first(where: { $0.id == selectedRegion.id }) {
+            SiriTipView(intent: GetAvalancheWarningIntent(region: RegionConfigOptionAppEntity(option)),
+                        isVisible: $showSiriTip)
+                .id(option.id)
+        }
+        #endif
+        ForecastSourceCard(warning: warning)
+    }
+
+    /// One for each part when the provider has split the region. Identified by
+    /// part, which is the same every day.
+    private func forecasts(of warning: AvalancheWarningDetailed) -> [AvalancheWarningDetailed] {
+        warning.forecasts(startingWith: firstPartID)
+    }
+
+    /// The region list starts today, so the days before are still on their way.
+    /// Only Norway supplies all of them.
+    private var pendingDays: Int {
+        pendingDetails == .loading && Country.from(regionId: selectedRegion.id) == .norway
+            ? -WarningDateRange.defaultDaysBefore : 0
+    }
+
+    private func partHeading(_ part: ForecastPart, of forecast: AvalancheWarningDetailed) -> some View {
+        HStack(alignment: .top) {
+            ForecastPartHeading(
+                part: part, regionID: forecast.RegionId, textLanguageCode: forecast.textLanguageCode,
+                isCurrentPosition: part.id == localPartID)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            DangerBadge(dangerLevel: forecast.DangerLevel, width: 32, height: 32)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    /// When the forecast was published or, for a saved one, downloaded. A line of
+    /// its own in either case, so that nothing moves when a new forecast arrives.
+    @ViewBuilder
+    private func forecastAge(of warning: AvalancheWarningDetailed) -> some View {
+        if let savedAt {
+            SavedForecastLabel(downloadedAt: savedAt)
+        } else if warning.DangerLevel != .unknown {
+            let isKnown = warning.hasPublishTime(isOverview: pendingDetails != nil)
+            Text("Published: \(warning.PublishTime.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption)
                 .foregroundStyle(.secondary)
-            }
+                .opacity(isKnown ? 1 : 0)
+                .accessibilityHidden(!isKnown)
         }
     }
-
 }
 
-/// A bulletin's summary and emergency warning. Tapping it opens the full text.
-private struct RegionForecastCard: View {
-    let warning: AvalancheWarningDetailed
-    let isCurrentPosition: Bool
-    let translation: WarningTranslationModel
-    @State private var showWarningText = false
-
-    private var translatedLanguageCode: String? { translation.isTranslated ? translation.languageCode : nil }
+/// Takes the place of the problems until they arrive.
+private struct PendingDetailsCard: View {
+    let state: RegionDetail.PendingDetails
+    let retry: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForecastSummaryCard(
-                warning: warning,
-                showsRegionName: false,
-                part: warning.Part,
-                isCurrentPosition: isCurrentPosition,
-                translatedTexts: translation.texts,
-                translatedLanguageCode: translatedLanguageCode)
-            if warning.hasActiveEmergencyWarning, let emergencyWarning = warning.EmergencyWarning {
-                EmergencyWarningBanner(
-                    message: emergencyWarning,
-                    textLanguageCode: translatedLanguageCode ?? warning.textLanguageCode,
-                    translatedTexts: translation.texts)
+        HStack(spacing: 10) {
+            switch state {
+            case .loading:
+                ProgressView()
+                Text("Loading avalanche problems…")
+                    .foregroundStyle(.secondary)
+            case .failed:
+                Text("The full forecast could not be loaded.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Try Again", action: retry)
+                    .fontWeight(.semibold)
             }
         }
-        .frame(maxWidth: 600)
-        .cornerRadius(10)
-        .padding()
-        .sheet(isPresented: $showWarningText) {
-            MainWarningTextView(
-                selectedWarning: warning,
-                isShowingSheet: $showWarningText,
-                translatedTexts: translation.texts,
-                translatedLanguageCode: translatedLanguageCode)
+        .font(.subheadline)
+        .forecastCard()
+    }
+}
+
+/// One session for each language that a forecast can be translated from.
+private struct TranslationTasks: ViewModifier {
+    let translation: WarningTranslationModel
+
+    func body(content: Content) -> some View {
+        content.background {
+            ForEach(WarningTranslationModel.sourceLanguages, id: \.self) { language in
+                Color.clear.translationTask(translation.configuration(for: language)) { session in
+                    await translation.translate(language, using: session)
+                }
+            }
         }
-        .onTapGesture { showWarningText = true }
-        .accessibilityAction(named: Text("Details")) { showWarningText = true }
     }
 }
 
 #Preview("Region Detail") {
-    let warningDetailed: [AvalancheWarningDetailed] = load("DetailedWarning.json")
-    return NavigationStack {
-        RegionDetail(
-            selectedRegion: testRegions[1],
-            selectedWarningID: .constant(warningDetailed[0].id),
-            warnings: warningDetailed)
+    @Previewable @State var selected: Int?
+    let warnings: [AvalancheWarningDetailed] = load("DetailedWarning.json")
+    NavigationStack {
+        RegionDetail(selectedRegion: testRegions[1], selectedWarningID: $selected, warnings: warnings)
+            .navigationTitle(testRegions[1].Name)
     }
+    .onAppear { selected = warnings[0].id }
 }

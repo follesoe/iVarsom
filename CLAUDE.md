@@ -58,47 +58,59 @@ The app uses focused observable presentation models with protocols at service bo
 - Owns separate WarningDetailModel and RegionLocationModel instances
 - Selection is resolved from the current catalog, with bundled metadata for cold-launch/offline deep links; never retain a stale region copy
 - LoadState<Value> carries the result alongside its phase
+- Shows saved regions first, then each country as it arrives; `savedAt(_:)` says how old saved ones are
 
 **WarningDetailModel** (`ViewModels/WarningDetailModel.swift`):
 - Owns warning loading, selected warning ID and a single loaded snapshot
+- Keeps the forecast on screen while loading, and the day the person picked; a saved forecast must include a bulletin in effect now
 - Runs in the caller's task and rejects obsolete results
 - Receives a WarningRepositoryProviding dependency; no country-routing or disk logic
 
 **WarningRepository** (`Services/WarningRepository.swift`):
 - Actor shared by a window's models; widgets and Siri use the same implementation
-- Preserves partial country results and last-known-data fallback for the app
+- Preserves partial country results and last-known-data fallback for the app, with the time each was downloaded; expired days are dropped from saved region lists
 - Widgets and Siri use ForecastService with provider-driven refresh deadlines and language-specific shared snapshots
 - The live app repository exports successful detailed downloads to the app-group snapshot cache
 - Older requests cannot overwrite newer cached data for the same region
+- Saved files carry the language they were requested in. Those in another language are not shown while loading, only when the download fails
 - LavinprognoserResponse and LavinprognoserMapper separate wire data and pure conversion from HTTP
 
 **Split Swedish regions** (`Models/AvalancheWarningSimple.swift`, `Models/RegionGeoData.swift`):
 - The Swedish provider can split a region into two parts for a day, each with its own level. The app keeps one warning per region and day, with the parts in `Parts`
 - A region chosen by name uses the highest level. Current position uses the person's own part through `ForecastLocation` and `forecast(inPart:)`; use these rather than a region ID alone when a position is involved
-- Maps draw `mapAreas(for:at:)`, not `features`, so that a split region shows each part's level
+- Maps draw `mapAreas(for:at:daysFromNow:)`, not `features`, so that a split region shows each part's level
 - Part borders are features with a `parent` in `regions.geojson`. Regenerate the file with `scripts/download_regions.py`
+
+**Look of 6.1** (`Views/ForecastHeader.swift`, `ForecastCards.swift`, `ForecastProblemCard.swift`, `RegionTile.swift`, `MapForecastCard.swift`):
+- Danger colors are only for danger, never faded, and always with the number and name. Text on them uses `DangerLevel.contentColor`
+- A forecast page is a danger-colored header followed by cards. In two columns `ForecastColumnsLayout` puts each further card in the shorter column
+- Emergency messages are never cut off. Nothing on the page may move when the full forecast arrives after the level
+- On the Watch, a summary or problem page fits one screen, so that a swipe reaches the next page. A gradient in `containerBackground` fades to black there; use the solid color
 
 **Previews** (`ViewModels/PreviewModels.swift`):
 - Use the real browser with fixture services and separate preview preferences
 - Never start location or network services
 - Debug-only `SKREDVARSEL_PREVIEW_DATE` sets the forecast date for manual winter-data checks
+- With a preview date, the Swedish list and map still show the levels of right now, unless a recording is in place. Debug-only `ForecastRecording` and `SKREDVARSEL_SCENE` serve `scripts/screenshots.sh`; see [docs/screenshot-plan.md](docs/screenshot-plan.md)
 
 ### Modernization notes
 
 See [docs/modernization.md](docs/modernization.md) for architecture and [docs/platform-integration.md](docs/platform-integration.md) for forecast refresh rules, shared widget storage, controls and Shortcuts.
 
 See [docs/iphone-duo.md](docs/iphone-duo.md) for resizable layouts and iPhone Duo:
-- `AdaptiveBrowserState` carries selection, tab and the map's forecast sheet across compact/regular changes (folding); keep such state in `ContentView`, not inside one layout
+- `AdaptiveBrowserState` carries the tab, the map's day, its selection and its forecast sheet across compact/regular changes (folding); keep such state in `ContentView`, not inside one layout. `BrowserMap` applies it for both layouts
 - Toolbar items need a title and a symbol (`Label`); close buttons use `Button(role: .close)` in `.cancellationAction`
 - Gate iOS 27 APIs with `#available`. Keep the iPhone Duo layout APIs (reserved regions, `toolbarVerticalBehavior`, `axisBehavior`) inside `#if os(iOS) && !targetEnvironment(macCatalyst)`. `AdaptiveModifiers.swift` holds shared wrappers
 
 ### Widget System
 
-- Uses AppIntents (iOS 17+) via `SelectRegion` for configuration
+- Uses AppIntents (iOS 17+) via `SelectRegion` for configuration. A new widget starts with the first favorite (`WidgetQuery`); Siri's query has no default, since it must ask. Read the region with `SelectRegion.regionID`: a widget from before 6.1 may have none stored, and stays on Trollheimen
 - `VarsomTimelineProvider` manages timeline entries and update policy
-- Supports: systemSmall/Medium/Large/ExtraLarge, accessory variants for lock screen/watch
+- Supports: systemSmall/Medium/Large/ExtraLarge/ExtraLargePortrait (`HomeScreenWidgetViews.swift`), accessory variants for lock screen/watch (`WarningWidgetView.swift`)
 - StandBy and CarPlay support via `widgetRenderingMode` and `showsWidgetContainerBackground` environment variables
-- Uses `containerBackground(for: .widget)` for removable backgrounds
+- `WarningWidgetContent.background` is the only opaque background, in one `containerBackground(for: .widget)`. The tinted and clear looks keep only opacity, so any other opaque shape becomes a white block: fill shapes only when `showsDangerColors` or `isOnDangerColor` is true. `WidgetLayoutTests` draws every size with and without colors
+- The forecast text gives way to the emergency message, never the other way round
+- The gallery shows the default region's saved forecast, or `WarningEntry.example`. It never downloads
 
 ### Deep Linking
 

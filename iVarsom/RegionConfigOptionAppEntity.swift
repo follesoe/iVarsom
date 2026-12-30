@@ -9,7 +9,11 @@ struct RegionConfigOptionAppEntity: AppEntity {
     @Property(title: "Region Id",
               description: "The numeric identifier for a forecast region or the current location option.")
     var regionId: Int?
-    
+
+    /// True only for a widget's default, before the system has stored it as the
+    /// widget's region. See `SelectRegion.regionID`.
+    var isAssumed = false
+
     // Display only: saved shortcuts refer to the type, not this name.
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Avalanche region")
     static let defaultQuery = RegionConfigOptionAppEntityQuery()
@@ -101,6 +105,30 @@ struct RegionConfigOptionAppEntity: AppEntity {
         }
     }
     
+    /// The widget editor's choices. Unlike Siri, which must ask rather than assume
+    /// a region, a new widget starts with one: the first favorite.
+    struct WidgetQuery: EntityStringQuery {
+        private let query = RegionConfigOptionAppEntityQuery()
+
+        func entities(for identifiers: [RegionConfigOptionAppEntity.ID]) async throws -> [RegionConfigOptionAppEntity] {
+            try await query.entities(for: identifiers)
+        }
+
+        func entities(matching string: String) async throws -> [RegionConfigOptionAppEntity] {
+            try await query.entities(matching: string)
+        }
+
+        func suggestedEntities() async throws -> [RegionConfigOptionAppEntity] {
+            try await query.suggestedEntities()
+        }
+
+        func defaultResult() async -> RegionConfigOptionAppEntity? {
+            var region = RegionConfigOptionAppEntity(RegionOption.widgetDefault())
+            region.isAssumed = true
+            return region
+        }
+    }
+
     @MainActor
     static func allRegions(in countries: Set<Country>) async -> [RegionConfigOptionAppEntity] {
         let manager = LocationManager()

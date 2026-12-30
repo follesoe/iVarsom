@@ -11,9 +11,9 @@ The app is also a learning exercise for myself to learn how to build and distrib
 ## Features
 
 - Avalanche warnings for **Norway**, **Sweden** and **Iceland**
-- Interactive map view showing all regions colored by danger level (iOS and watchOS)
+- Interactive map colored by danger level (iOS and watchOS), with a choice of day on iPhone, iPad and Mac
 - Separate forecasts for each part of a Swedish region on days when the provider splits it, on the map, in the forecast and for your current position
-- Favorite regions with iCloud sync across devices
+- Your local forecast first, followed by favorite regions in the order you choose, with iCloud sync across devices
 - Home screen and lock screen widgets
 - watchOS app with complications
 - Siri Shortcuts for voice-based danger queries
@@ -68,7 +68,7 @@ The app is also a learning exercise for myself to learn how to build and distrib
 
 ## Siri Shortcuts
 
-In version 6.1, tap the waveform button on the Regions screen for examples in your app language. Use the app name shown in Shortcuts. The English name is **Avalanche Forecast** and the Swedish name is **Lavinvarning**. Older installations may show **Avalanche Warnings** or **Lavinprognoser**.
+In version 6.1, open Settings and choose **Siri & Shortcuts** for examples in your app language. Use the app name shown in Shortcuts. The English name is **Avalanche Forecast** and the Swedish name is **Lavinvarning**. Older installations may show **Avalanche Warnings** or **Lavinprognoser**.
 
 | Language | Try saying |
 | --- | --- |
@@ -141,7 +141,7 @@ xcodebuild build -scheme Skredvarsel -destination 'generic/platform=macOS,varian
 
 `Skredvarsel` is the only scheme. It has no watchOS destination; building it for iOS also builds the Watch app, in the `Debug-watchsimulator` products folder for a simulator build.
 
-Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 237 tests passed on both the iPhone 18 Pro simulator (iOS 27.3) and Mac Catalyst.
+Xcode 27.3 built the unsigned Release apps for iOS and Mac Catalyst. The app, Watch app and widgets still target OS 26. All 318 tests passed on both the iPhone 18 Pro simulator (iOS 27.3) and Mac Catalyst.
 
 ### Architecture
 
@@ -183,6 +183,9 @@ Available lanes:
 ```bash
 # Prepare both release drafts, localized metadata and screenshots (no submission)
 ./scripts/prepare_release.sh 6.0
+
+# Replace the app preview movies in the iOS draft (no submission)
+./scripts/previews_upload.sh 6.1
 
 # Upload iOS metadata
 fastlane ios upload_metadata

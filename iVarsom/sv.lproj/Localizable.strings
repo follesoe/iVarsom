@@ -16,8 +16,11 @@
 /* Data source - both countries */
 "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency." = "Data från Snøskredvarslingen i Norge och Naturvårdsverket.";
 
-/* Section header for favorites */
-"Favorites" = "Favoriter";
+/* The regions list: its title, and the actions on a favorite */
+"Avalanche danger" = "Lavinfara";
+"Favorite" = "Favorit";
+"Move Up" = "Flytta upp";
+"Move Down" = "Flytta ned";
 
 /* Section header for Norwegian regions */
 "Norway" = "Norge";
@@ -45,6 +48,10 @@
 
 /* Loading text on details view */
 "Loading Details" = "Hämtar detaljer…";
+
+/* The forecast page while only the danger level is known */
+"Loading avalanche problems…" = "Hämtar lavinproblem…";
+"The full forecast could not be loaded." = "Hela prognosen kunde inte hämtas.";
 
 /* Loading text for warnings with region name */
 "Loading warnings for %@" = "Hämtar prognosen för %@…";
@@ -75,12 +82,6 @@
 
 /* Published date/time format */
 "Published: %@" = "Publicerad: %@";
-
-/* Avalanche problem */
-"Avalanche problem" = "Lavinproblem";
-
-/* Avalanche problems */
-"Avalanche problems" = "Lavinproblem";
 
 /* Link text */
 "Read complete warning on Varsom.no." = "Läs hela prognosen på Varsom.no";
@@ -115,6 +116,9 @@
 /* Map tab title */
 "Map" = "Karta";
 
+/* The small map on a region's forecast page */
+"Show on Map" = "Visa på kartan";
+
 /* Accessibility - Danger level with number and name */
 "Danger level %@, %@" = "Faronivå %@, %@";
 
@@ -123,6 +127,9 @@
 
 /* Accessibility - All aspects exposed */
 "All aspects exposed" = "Alla väderstreck utsatta";
+
+/* Below a drawing of the exposed aspects, when all are */
+"All aspects" = "Alla väderstreck";
 
 /* Accessibility - No aspects exposed */
 "No aspects exposed" = "Inga väderstreck utsatta";
@@ -159,6 +166,24 @@
 "Danger stable" = "Oförändrad lavinfara";
 "Danger falling" = "Minskande lavinfara";
 
+/* When the danger changes during the day. %@ is a time, such as 15:00 */
+"Danger increasing from %@" = "Ökande lavinfara från kl. %@";
+"Danger decreasing from %@" = "Minskande lavinfara från kl. %@";
+
+/* The same beside the danger level, where there is little room */
+"Rising from %@" = "Ökar från kl. %@";
+"Falling from %@" = "Minskar från kl. %@";
+
+/* Heading for the provider's advice for travel in avalanche terrain */
+"Travel advice" = "Färdråd";
+
+/* Headings for the weather and snowpack on the forecast page */
+"Mountain weather" = "Fjällväder";
+"Snowpack" = "Snötäcket";
+"Weak layers" = "Svaga skikt";
+"Recent avalanches" = "Senaste lavinerna";
+"Observations" = "Observationer";
+
 /* Share menu option for summary only */
 "Share summary" = "Dela sammanfattning";
 
@@ -177,8 +202,8 @@
 /* Translation in progress indicator */
 "Translating..." = "Översätter…";
 
-/* Indicator that text was machine translated from English */
-"Machine translated from English" = "Maskinöversatt från engelska";
+/* Indicator that text was machine translated */
+"Machine translated" = "Maskinöversatt";
 
 /* Accessibility - Compass directions */
 "North" = "Nord";
@@ -189,6 +214,16 @@
 "SouthWest" = "Sydväst";
 "West" = "Väst";
 "NorthWest" = "Nordväst";
+
+/* Compass directions as letters, below a drawing of the exposed aspects */
+"N" = "N";
+"NE" = "NO";
+"E" = "O";
+"SE" = "SO";
+"S" = "S";
+"SW" = "SV";
+"W" = "V";
+"NW" = "NV";
 
 /* Forecast widgets and Shortcuts */
 "Forecast day" = "Prognosdag";
@@ -202,6 +237,7 @@
 "Summary" = "Sammanfattning";
 "Valid until" = "Gäller till";
 "No forecast available for this day" = "Ingen prognos är tillgänglig för den här dagen.";
+"This is an example. Choose a region to see its forecast." = "Det här är ett exempel. Välj ett område för att se prognosen.";
 "Open avalanche forecast" = "Öppna lavinprognos";
 "Open local forecast" = "Öppna lokal prognos";
 "Open the full bulletin for a region or your current position." = "Öppna prognosen för ett område eller din plats.";

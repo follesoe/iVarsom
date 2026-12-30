@@ -45,11 +45,11 @@ struct AvalancheProblemView: View {
                             exposedHeight2: problem.ExposedHeight2,
                             exposedHeightFill: problem.ExposedHeightFill,
                             fontSize: 24)
-                        .padding(.leading, 10)
                         .speechLocale(textLanguageCode)
                     }
-                    Spacer()
                 }
+                // Without a spacer, the height gets all the width that is left.
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(triggerText)
                     .speechLocale(textLanguageCode)

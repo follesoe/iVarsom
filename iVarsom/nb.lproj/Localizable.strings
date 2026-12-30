@@ -16,8 +16,11 @@
 /* Data source - both countries */
 "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency." = "Data fra Snøskredvarslingen i Norge og Naturvårdsverket.";
 
-/* Section header for favorites */
-"Favorites" = "Favoritter";
+/* The regions list: its title, and the actions on a favorite */
+"Avalanche danger" = "Skredfare";
+"Favorite" = "Favoritt";
+"Move Up" = "Flytt opp";
+"Move Down" = "Flytt ned";
 
 /* Section header for Norwegian regions */
 "Norway" = "Norge";
@@ -45,6 +48,10 @@
 
 /* Loading text on details view */
 "Loading Details" = "Laster inn detaljer…";
+
+/* The forecast page while only the danger level is known */
+"Loading avalanche problems…" = "Laster inn skredproblemer…";
+"The full forecast could not be loaded." = "Hele varselet kunne ikke lastes inn.";
 
 /* Loading text for warnings with region name */
 "Loading warnings for %@" = "Laster inn varsel for %@…";
@@ -75,12 +82,6 @@
 
 /* Published date/time format */
 "Published: %@" = "Publisert: %@";  
-
-/* Avalanche problem */
-"Avalanche problem" = "Skredproblem";
-
-/* Avalanche problems */
-"Avalanche problems" = "Skredproblemer";
 
 /* Link text */
 "Read complete warning on Varsom.no." = "Les hele varselet på Varsom.no";
@@ -115,6 +116,9 @@
 /* Map tab title */
 "Map" = "Kart";
 
+/* The small map on a region's forecast page */
+"Show on Map" = "Vis på kartet";
+
 /* Accessibility - Danger level with number and name */
 "Danger level %@, %@" = "Faregrad %@, %@";
 
@@ -123,6 +127,9 @@
 
 /* Accessibility - All aspects exposed */
 "All aspects exposed" = "Alle himmelretninger utsatt";
+
+/* Below a drawing of the exposed aspects, when all are */
+"All aspects" = "Alle himmelretninger";
 
 /* Accessibility - No aspects exposed */
 "No aspects exposed" = "Ingen himmelretninger utsatt";
@@ -159,6 +166,24 @@
 "Danger stable" = "Stabil skredfare";
 "Danger falling" = "Synkende skredfare";
 
+/* When the danger changes during the day. %@ is a time, such as 15:00 */
+"Danger increasing from %@" = "Økende skredfare fra kl. %@";
+"Danger decreasing from %@" = "Synkende skredfare fra kl. %@";
+
+/* The same beside the danger level, where there is little room */
+"Rising from %@" = "Øker fra kl. %@";
+"Falling from %@" = "Avtar fra kl. %@";
+
+/* Heading for the provider's advice for travel in avalanche terrain */
+"Travel advice" = "Ferdselsråd";
+
+/* Headings for the weather and snowpack on the forecast page */
+"Mountain weather" = "Fjellvær";
+"Snowpack" = "Snødekket";
+"Weak layers" = "Svake lag";
+"Recent avalanches" = "Nylige skred";
+"Observations" = "Observasjoner";
+
 /* Share menu option for summary only */
 "Share summary" = "Del sammendrag";
 
@@ -177,8 +202,8 @@
 /* Translation in progress indicator */
 "Translating..." = "Oversetter…";
 
-/* Indicator that text was machine translated from English */
-"Machine translated from English" = "Maskinoversatt fra engelsk";
+/* Indicator that text was machine translated */
+"Machine translated" = "Maskinoversatt";
 
 /* Accessibility - Compass directions */
 "North" = "Nord";
@@ -189,6 +214,16 @@
 "SouthWest" = "Sørvest";
 "West" = "Vest";
 "NorthWest" = "Nordvest";
+
+/* Compass directions as letters, below a drawing of the exposed aspects */
+"N" = "N";
+"NE" = "NØ";
+"E" = "Ø";
+"SE" = "SØ";
+"S" = "S";
+"SW" = "SV";
+"W" = "V";
+"NW" = "NV";
 
 /* Forecast widgets and Shortcuts */
 "Forecast day" = "Varseldag";
@@ -202,6 +237,7 @@
 "Summary" = "Sammendrag";
 "Valid until" = "Gyldig til";
 "No forecast available for this day" = "Ikke noe varsel tilgjengelig for denne dagen.";
+"This is an example. Choose a region to see its forecast." = "Dette er et eksempel. Velg en region for å se varselet.";
 "Open avalanche forecast" = "Åpne skredvarsel";
 "Open local forecast" = "Åpne lokalt varsel";
 "Open the full bulletin for a region or your current position." = "Åpne varselet for en region eller der du er.";

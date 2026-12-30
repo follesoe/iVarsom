@@ -62,6 +62,83 @@ struct RegionMapCameraTests {
     }
 }
 
+extension RegionMapCameraTests {
+    @Test func comingFromAForecastShowsItsRegionOnce() throws {
+        let geoData = try #require(RegionGeoData.shared)
+        var camera = RegionMapCamera(geoData: geoData)
+        camera.updateCountries([.norway])
+        camera.show(regionID: 3017)
+        let center = try #require(camera.position.region?.center)
+        #expect(geoData.containingRegion(at: center)?.id == 3017)
+        #expect(camera.isPlaced)  // Finding the location later doesn't move it.
+        camera.position = .camera(MapCamera(
+            centerCoordinate: Location2D(latitude: 62.8, longitude: 9.2), distance: 100_000))
+        camera.show(regionID: 3017)
+        #expect(camera.position.camera != nil)
+        camera.show(regionID: 3017, isRequested: true)
+        #expect(camera.position.region != nil)
+        camera.show(regionID: 3003)
+        #expect(camera.position.region != nil)
+    }
+
+    @Test(arguments: [(3003, true), (3017, false), (nil, false)] as [(Int?, Bool)])
+    func comingBackFromAnotherRegionShowsTheFirstAgain(other: Int?, isShownAgain: Bool) {
+        var camera = RegionMapCamera()
+        camera.updateCountries([.norway])
+        camera.show(regionID: 3017)
+        camera.position = .camera(MapCamera(
+            centerCoordinate: Location2D(latitude: 78.2, longitude: 15.6), distance: 100_000))
+        camera.selectionChanged(to: other)
+        camera.selectionChanged(to: 3017)
+        camera.show(regionID: 3017)
+        #expect((camera.position.region != nil) == isShownAgain)
+    }
+}
+
+struct MapDayTests {
+    private let data = RegionGeoData.shared!
+
+    @Test func eachDayHasItsOwnLevel() {
+        var region = Fixtures.region(3003, days: [0, 1], danger: .level2)
+        region.AvalancheWarningList[1].DangerLevel = .level4
+        let levels = (0...2).map { offset in
+            data.mapAreas(for: region, at: Fixtures.date, daysFromNow: offset).map(\.dangerLevel)
+        }
+        #expect(levels == [[.level2], [.level4], [.unknown]])
+        let tomorrow = data.mapArea(for: region, partID: nil, at: Fixtures.date, daysFromNow: 1)
+        #expect(tomorrow?.daysFromNow == 1)
+        // The arrow says how today compares with tomorrow.
+        #expect(tomorrow?.trend == nil)
+        #expect(data.mapArea(for: region, partID: nil, at: Fixtures.date)?.trend != nil)
+    }
+
+    @Test func chosenPartOrTheWholeRegion() {
+        let region = Fixtures.splitRegion()
+        func area(_ partID: Int?) -> ForecastMapArea? { data.mapArea(for: region, partID: partID, at: Fixtures.date) }
+        #expect(area(100014)?.id == 100014)
+        #expect(area(100014)?.dangerLevel == .level1)
+        #expect(area(nil)?.id == 100003)
+        #expect(area(nil)?.dangerLevel == .level3)
+        // Not split on this day.
+        var whole = region
+        whole.AvalancheWarningList = [Fixtures.warning(100003, danger: .level2).summary]
+        #expect(data.mapArea(for: whole, partID: 100014, at: Fixtures.date)?.id == 100003)
+    }
+
+    @Test func cardFindsTheForecastForItsDayAndPart() {
+        let split = Fixtures.splitWarning()
+        let region = Fixtures.splitRegion()
+        let forecasts = [Fixtures.splitWarning(date: Fixtures.date.addingTimeInterval(-86400)), split]
+        let east = data.mapArea(for: region, partID: 100014, at: Fixtures.date)!
+        #expect(forecasts.forecast(for: east)?.MainText == "East text")
+        let whole = data.mapArea(for: region, partID: nil, at: Fixtures.date)!
+        #expect(forecasts.forecast(for: whole)?.ValidFrom == split.ValidFrom)
+        #expect(forecasts.forecast(for: whole)?.Parts?.count == 2)
+        #expect([AvalancheWarningDetailed]().forecast(for: whole) == nil)
+        #expect([Fixtures.warning()].forecast(for: whole) == nil)
+    }
+}
+
 struct SplitRegionMapTests {
     private let data = RegionGeoData.load()!
 

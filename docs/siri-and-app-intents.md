@@ -4,7 +4,7 @@ The app and Watch offer nine App Shortcuts with 15 phrases in each of eight lang
 
 ## What to say
 
-On iPhone or iPad, open Regions and tap the waveform to see examples using a favorite region and the installed app name. The guide links to Shortcuts. A dismissible Siri tip on a region detail can also show a system-suggested phrase. The app associates the displayed region with its stable entity identifier so Siri can use onscreen context.
+On iPhone or iPad, open Settings in the app and choose Siri & Shortcuts to see examples using a favorite region and the installed app name. The guide links to Shortcuts. A dismissible Siri tip on a region detail can also show a system-suggested phrase. The app associates the displayed region with its stable entity identifier so Siri can use onscreen context.
 
 | Intent | Example with English Siri | Result |
 | --- | --- | --- |

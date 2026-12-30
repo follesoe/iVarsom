@@ -5,48 +5,76 @@ import Testing
 /// Folding and unfolding iPhone Duo switches between compact and regular width.
 struct AdaptiveBrowserStateTests {
     private func makeState(tab: BrowserTab = .regions, keepsSheet: Bool = true) -> AdaptiveBrowserState {
-        AdaptiveBrowserState(tab: tab, isMapDetailPresented: false, keepsMapDetailInRegularWidth: keepsSheet)
+        AdaptiveBrowserState(tab: tab, keepsMapDetailInRegularWidth: keepsSheet)
     }
 
-    @Test func unfoldingFromMapShowsMapInsteadOfEarlierForecast() {
+    @Test func unfoldingFromMapShowsMapWithTheRegionOpenedEarlier() {
         var state = makeState(tab: .map)
-        let clearsSelection = state.expand()
-        #expect(clearsSelection)
-        // Folding again with nothing selected returns to the map.
+        #expect(!state.isSelectionOnMap)
+        state.expand()
+        #expect(state.detailShowsMap(hasSelection: true))
+        #expect(!state.isMapDetailPresented)
+        // Folding again returns to the map, with or without a selection.
+        state.collapse(hasSelection: true)
+        #expect(state.tab == .map)
         state.collapse(hasSelection: false)
         #expect(state.tab == .map)
     }
 
-    @Test func mapForecastStaysOverMapWhenUnfoldingAndFolding() {
+    @Test func choosingOnCompactMapShowsACardThatOpensTheForecast() {
+        var state = makeState(tab: .map)
+        state.chooseOnMap(isRegular: false)
+        #expect(state.isSelectionOnMap)
+        #expect(!state.isMapDetailPresented)
+        state.openMapDetail(isRegular: false)
+        #expect(state.isMapDetailPresented)
+        #expect(state.isSelectionOnMap)
+        state.dismissMapDetail()
+        #expect(!state.isMapDetailPresented)
+        #expect(state.isSelectionOnMap)
+        #expect(state.tab == .map)
+    }
+
+    @Test(arguments: [true, false])
+    func mapForecastStaysOverMapWhenUnfoldingAndFolding(isOpen: Bool) {
         var state = makeState()
-        let presentsSheet = state.showMapDetail(isRegular: false)
-        #expect(presentsSheet)
-        let clearsSelection = state.expand()
-        #expect(!clearsSelection)
+        state.chooseOnMap(isRegular: false)
+        if isOpen { state.openMapDetail(isRegular: false) }
+        state.expand()
+        #expect(state.isMapDetailPresented == isOpen)
+        #expect(state.detailShowsMap(hasSelection: true))
+        state.collapse(hasSelection: true)
+        #expect(state.tab == .map)
+        #expect(state.isMapDetailPresented == isOpen)
+    }
+
+    @Test func choosingOnRegularMapOpensTheForecastBesideIt() {
+        var state = makeState()
+        state.chooseOnMap(isRegular: true)
         #expect(state.isMapDetailPresented)
         #expect(state.detailShowsMap(hasSelection: true))
         state.collapse(hasSelection: true)
         #expect(state.tab == .map)
-        #expect(state.isMapDetailPresented)
     }
 
-    @Test(arguments: [true, false])
-    func choosingOnRegularMapUsesSheetOnlyWhenPlacementIsSupported(keepsSheet: Bool) {
-        var state = makeState(keepsSheet: keepsSheet)
-        let presentsSheet = state.showMapDetail(isRegular: true)
-        #expect(presentsSheet == keepsSheet)
-        #expect(state.detailShowsMap(hasSelection: true) == keepsSheet)
-        // Folding returns to the map either way: as a sheet over it, or (when
-        // the forecast filled the detail column) the Regions tab.
+    @Test("Where a sheet can't stand beside the map, the card leads to the detail column")
+    func withoutSheetPlacementTheCardOpensInTheDetailColumn() {
+        var state = makeState(keepsSheet: false)
+        state.chooseOnMap(isRegular: true)
+        #expect(!state.isMapDetailPresented)
+        #expect(state.detailShowsMap(hasSelection: true))
+        state.openMapDetail(isRegular: true)
+        #expect(!state.isMapDetailPresented)
+        #expect(!state.detailShowsMap(hasSelection: true))
         state.collapse(hasSelection: true)
-        #expect(state.tab == (keepsSheet ? .map : .regions))
+        #expect(state.tab == .regions)
     }
 
     @Test func withoutSheetPlacementUnfoldingMovesMapForecastToDetailColumn() {
         var state = makeState(keepsSheet: false)
-        state.showMapDetail(isRegular: false)
-        let clearsSelection = state.expand()
-        #expect(!clearsSelection)
+        state.chooseOnMap(isRegular: false)
+        state.openMapDetail(isRegular: false)
+        state.expand()
         #expect(!state.isMapDetailPresented)
         #expect(!state.detailShowsMap(hasSelection: true))
         state.collapse(hasSelection: true)
@@ -55,7 +83,7 @@ struct AdaptiveBrowserStateTests {
 
     @Test func dismissingMapForecastReturnsToMap() {
         var state = makeState()
-        state.showMapDetail(isRegular: true)
+        state.chooseOnMap(isRegular: true)
         state.dismissMapDetail()
         #expect(!state.isMapDetailPresented)
         #expect(state.detailShowsMap(hasSelection: false))
@@ -65,7 +93,7 @@ struct AdaptiveBrowserStateTests {
 
     @Test func choosingFromListReplacesMapForecast() {
         var state = makeState()
-        state.showMapDetail(isRegular: true)
+        state.chooseOnMap(isRegular: true)
         state.selectFromList()
         #expect(!state.isMapDetailPresented)
         #expect(!state.detailShowsMap(hasSelection: true))
@@ -73,27 +101,30 @@ struct AdaptiveBrowserStateTests {
         #expect(state.tab == .regions)
     }
 
-    @Test func unfoldingFromRegionsKeepsSelection() {
+    @Test func unfoldingFromRegionsKeepsItsPage() {
         var state = makeState()
-        let clearsSelection = state.expand()
-        #expect(!clearsSelection)
+        state.expand()
+        #expect(!state.detailShowsMap(hasSelection: true))
         state.collapse(hasSelection: false)
         #expect(state.tab == .regions)
     }
 
-    @Test func returningToMapInRegularWidthFoldsToMapTab() {
+    @Test func returningToMapInRegularWidthOutlinesTheRegionAndFoldsToMapTab() {
         var state = makeState()
-        _ = state.expand()
+        state.expand()
         state.returnToMap()
-        state.collapse(hasSelection: false)
+        #expect(state.detailShowsMap(hasSelection: true))
+        state.collapse(hasSelection: true)
         #expect(state.tab == .map)
     }
 
     @Test func openingForecastShowsRegionsTabWithoutSheet() {
         var state = makeState(tab: .map)
-        state.showMapDetail(isRegular: false)
+        state.chooseOnMap(isRegular: false)
+        state.openMapDetail(isRegular: false)
         state.openForecast()
         #expect(state.tab == .regions)
         #expect(!state.isMapDetailPresented)
+        #expect(!state.isSelectionOnMap)
     }
 }

@@ -7,7 +7,6 @@ struct SelectRegionListView: View {
 
     var body: some View {
         List {
-            options([RegionOption.currentPositionOption])
             ForEach(Country.allCases.filter(preferences.selected.contains)) { country in
                 Section(country.name) {
                     options(RegionOption.regions.filter { Country.from(regionId: $0.id) == country })

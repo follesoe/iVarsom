@@ -21,6 +21,17 @@ Built using Xcode 26.6, with iOS/iPadOS 26, watchOS 26 and Mac Catalyst 26 deplo
 
 The four-hour bound is a revalidation interval, not a claim that avalanche forecasts change every four hours. Passing a refresh deadline does not set the “Saved forecast” badge; that badge specifically indicates a failed download using a saved snapshot. Bulletin expiry independently produces the unavailable state. The API's advertised publication and validity times take precedence when earlier. WidgetKit controls execution and display timing; refresh dates and reload requests are not exact alarms. This is entirely client-side, with no server, push notifications or background polling service.
 
+### Saved forecasts in the app
+
+The app reads its own `CacheService` copy before the network, so a launch doesn't wait for a provider:
+
+- `RegionBrowserModel.prepareForActivation()` runs when the first view appears. It shows the saved regions and reads the location permission without asking for it. Waiting for the scene to become active would leave a spinner on screen until the launch animation ends.
+- `loadRegions()` then asks every country at the same time and shows each as it arrives. A country that is still loading keeps its saved regions, or a progress row if it has none.
+- Expired days are removed from saved lists. A saved forecast page is used only if one of its bulletins is in effect now; otherwise the page waits for the download and falls back to the old bulletin only if that fails and the region list has no level for now. A failed download never replaces the list's level with an older one.
+- Saved forecasts carry the widgets' clock symbol and their download time, in the section headers of the list and in the line under the day picker. For a partly downloaded Iceland list, the time is that of the oldest forecast in it.
+- `WarningDetailModel.update(overview:)` gives an open page the level from a newer list, as long as the page has only the list's level or an older saved forecast with another level.
+- `RegionLocationModel.update(regions:)` gives the local row newer forecasts without asking for a new position.
+
 Norwegian publication deadlines must be examined across the response, including the preceding day's bulletin. A verified historical example for Trollheimen has the February 20, 2026 bulletin's `NextWarningTime` set to February 21 at 16:00, while the February 21 bulletin points to February 22 at 16:00. The API's offset-free times are parsed in `Europe/Oslo`, matching the official bulletin's displayed local publication time; summer/winter tests cover the UTC conversion. Existing local cache encoding retains its old UTC format, so cache metadata is not reinterpreted. Varsom’s inclusive 23:59:59 end is normalized to an exclusive midnight boundary for selection and timeline scheduling, avoiding a one-second unavailable entry. Sweden’s exclusive evening boundary is unchanged.
 
 Swedish bulletins retain both their display day and their actual `validFrom`/`validTo` interval. Parsing uses `Europe/Stockholm`. The client fetches dated history and the active endpoint, which can contain tomorrow's bulletin after the evening changeover. Results stay within the requested history plus tomorrow, so a server-current bulletin cannot appear months away from a historical preview. Duplicate IDs are collapsed, preferring the latest revision.
@@ -47,7 +58,13 @@ This cache is best-effort and can be evicted by the OS. It is not a user-managed
 
 ## Widgets, StandBy and Watch
 
-The existing widget kind and region configuration remain stable. A new setting selects **Current forecast** or **Tomorrow**. “Current” means the currently valid provider interval; after Sweden's evening changeover its display day can be tomorrow. The small widget displays an explicit day/date and supports the existing StandBy, CarPlay and tinted appearances without relying on colour alone. Larger widgets show the download timestamp; saved and unavailable states have accessible descriptions. Each entry trims shared history to its own regional day minus three through plus two, so a wider app download cannot overflow the widget. Shorter Watch snapshots remain usable without inventing missing days.
+The existing widget kind and region configuration remain stable. A new setting selects **Current forecast** or **Tomorrow**. “Current” means the currently valid provider interval; after Sweden's evening changeover its display day can be tomorrow. Every widget displays an explicit day/date and supports StandBy, CarPlay and the tinted and clear appearances without relying on colour alone. Larger widgets show the download timestamp; saved and unavailable states have accessible descriptions. Each entry trims shared history to its own regional day minus three through plus two, so a wider app download cannot overflow the widget. Shorter Watch snapshots remain usable without inventing missing days.
+
+The Home Screen sizes follow the app's forecast page: the level's number, name and official symbol on the danger colour with the region's skyline, and from the large size a sheet with the forecast text, the next days' texts if they fit, and every day's level. The medium and larger sizes show the whole emergency message, before the forecast text, which is cut off instead. "Falling from 14:00" comes from the change times that snapshots keep. Lock Screen and Watch sizes always include the level's number.
+
+The system flattens a widget to its opacity in the tinted and clear appearances, and removes only the container background. Before 6.1 the medium and larger widgets also drew the danger colour inside their content, which turned into a white block that hid the forecast. Their one background is now the container's, and shapes on it are translucent when colours are removed.
+
+A new widget is configured with the first favorite in the chosen countries, else Trollheimen. The system stores that region with the widget, so later changes to the favorites don't affect it. A widget added before 6.1 may have no region stored. The system then passes the current default on every update, so `isAssumed` marks it and `SelectRegion.regionID` keeps showing Trollheimen, as before. Otherwise an update or a new favorite would move the widget to another region, and the round one doesn't name its region. The gallery shows the region's saved forecast, or an example that says it is one.
 
 The combined widget VoiceOver label includes the provider's forecast guidance and any active emergency warning. Placeholder emergency values are omitted; saved status and the original download time remain available.
 
@@ -57,7 +74,13 @@ On watchOS 26 the provider returns an empty `recommendations()` array so WidgetK
 
 ## Forecast reading and accessibility
 
-The app and shared forecast images use `ForecastSummaryCard`: an official-colour danger header followed by full-width text on a system background. The detail screen already names the region in its navigation title, so it omits the repeated card title. Fixed-size widgets retain their existing summary layout.
+Shared forecast images use `ForecastSummaryCard`: an official-colour danger header followed by full-width text on a system background.
+
+The day picker comes before the text, whose length differs from day to day, so that the days stay in place. The line below it says when the forecast was published, or downloaded if it is a saved one.
+
+Norwegian bulletins can say when the danger rises or falls during the day (`DangerIncreaseTime`, `DangerDecreaseTime`; 75 of 999 bulletins checked for January to April 2026). They don't say which levels it moves between, so `DangerChange` shows only the direction and the time, in the region's time zone. Travel advice (`AvalancheAdvices`) follows the summary on iPhone, iPad and Mac, and is in the details sheet on Apple Watch. Sweden and Iceland supply neither.
+
+Heights in avalanche problems show their unit, with ranges from the lowest height ("700–1200 m"). A range can take two lines, but a number never breaks: on the smallest Apple Watch, "1000 m" split in two read as 100. The symbols beside it shrink instead.
 
 The day picker names each day, retains its full spoken date, and scrolls toward the selected day without animation when Reduce Motion is enabled. Region rows label their danger badges with weekdays and stack below the region name at accessibility text sizes. The badge group itself switches to vertical day/level rows when its scaled content cannot fit horizontally, including narrow split-view sidebars at the largest text setting. At accessibility text sizes, source attribution scrolls with the list instead of reducing the reading area.
 
@@ -79,7 +102,7 @@ Region queries support names, IDs, case/accent-insensitive matching and embedded
 
 Built with Xcode 27.1; deployment targets stay at iOS/watchOS 26, so each API below is availability-gated.
 
-- **Tall extra-large widget** (`systemExtraLargePortrait`, iOS/Mac Catalyst 27): today's summary, download state and emergency banner, the next two days' forecast text, and the day strip. Widget entries only carry summary bulletins, so it shows forecast text rather than avalanche problems. Its VoiceOver label also reads the coming days. The family is added conditionally in `iVarsomWidget.families`; the system decides where the size is offered.
+- **Tall extra-large widget** (`systemExtraLargePortrait`, iOS/Mac Catalyst 27): the large widget's layout in larger type, with room for the next two days' forecast text. Widget entries only carry summary bulletins, so it shows forecast text rather than avalanche problems. Its VoiceOver label also reads the coming days. The family is added conditionally in `iVarsomWidget.families`; the system decides where the size is offered.
 - **Background execution**: `GetAvalancheWarningIntent` declares `supportedModes = .background` instead of the deprecated `openAppWhenRun`.
 - **Answers in the request's language** (iOS 27 `IntentSystemContext.locale`): provider text can't be localized afterwards, so the intent requests the Norwegian/Swedish bulletin for Norwegian or Swedish requests and English otherwise, and words the answer with the matching app localization. The shared store keeps one snapshot per language, so this never replaces the widgets' forecast. Earlier systems use the app's language. Errors Siri reads, such as having no favorites, use the same language.
 - **Voice-only answers** (iOS 27 `IntentSystemContext.isVoiceOnly`): without the snippet, the answer gives a spoken date, the danger level number with its name, and when a saved forecast was downloaded. Every answer now includes an active emergency warning before the forecast text.

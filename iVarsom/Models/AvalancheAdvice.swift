@@ -8,4 +8,6 @@ struct AvalancheAdvice: Sendable, Codable {
 
 extension AvalancheAdvice: Identifiable {
     var id: Int { AdviceID }
+    /// The provider's text often ends with a space.
+    var text: String { Text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

@@ -8,21 +8,27 @@ struct RegionDetailContainer: View {
     var isFavorite = false
     var showsActions = false
     var toggleFavorite: () -> Void = {}
+    /// Set where the page can lead to a map beside the list.
+    var showOnMap: (() -> Void)? = nil
     @State private var sharePreview: ShareImage?
 
     var body: some View {
         Group {
             if let selectedRegion = region {
-                if detail.state.phase == .loading {
-                    VStack {
-                        ProgressView()
-                        Text(
-                            String(
-                                format: NSLocalizedString(
-                                    "Loading warnings for %@", comment: "Loading warnings message with region name"),
-                                selectedRegion.Name))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !detail.warnings.isEmpty {
+                    // Also while loading: a refresh keeps the forecast on screen, and
+                    // the level from the region list shows until the rest arrives.
+                    RegionDetail(
+                        selectedRegion: selectedRegion,
+                        selectedWarningID: $detail.selectedWarningID,
+                        warnings: detail.warnings, savedAt: detail.savedAt,
+                        firstPartID: firstPartID, localPartID: localPartID,
+                        pendingDetails: pendingDetails, retry: retry, showOnMap: showOnMap
+                    )
+                    // Another region starts at the top of its page.
+                    .id(selectedRegion.id)
+                } else if detail.state.phase == .idle || detail.state.phase == .loading {
+                    LoadingIndicator(title: Text("Loading warnings for \(selectedRegion.Name)"))
                 } else if detail.state.phase == .failed {
                     VStack {
                         Text(
@@ -30,29 +36,19 @@ struct RegionDetailContainer: View {
                                 format: NSLocalizedString(
                                     "Error loading warnings for %@",
                                     comment: "Error message when loading warnings fails"), selectedRegion.Name))
-                        Button(NSLocalizedString("Try Again", comment: "Button to retry loading data")) {
-                            Task {
-                                await detail.load(
-                                    from: WarningDateRange.defaultDaysBefore, to: WarningDateRange.defaultDaysAfter)
-                            }
-                        }
+                        Button("Try Again", action: retry)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if detail.state.phase == .loaded && detail.warnings.isEmpty {
+                } else {
                     Text("No warning available")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    RegionDetail(
-                        selectedRegion: selectedRegion,
-                        selectedWarningID: $detail.selectedWarningID,
-                        warnings: detail.warnings,
-                        firstPartID: firstPartID, localPartID: localPartID
-                    )
                 }
             } else {
                 Text("Select a region")
             }
         }
+        .navigationTitle(region?.Name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsActions {
                 if #available(iOS 27, *) {
@@ -71,6 +67,15 @@ struct RegionDetailContainer: View {
             }
         }
         .sheet(item: $sharePreview) { SharePreviewView(item: $0) }
+    }
+
+    private var pendingDetails: RegionDetail.PendingDetails? {
+        guard detail.isOverview else { return nil }
+        return detail.state.phase == .loading ? .loading : .failed
+    }
+
+    private func retry() {
+        Task { await detail.load() }
     }
 
     // Toolbar items carry a title as well as an icon: iPhone Duo shows icons in
@@ -104,6 +109,8 @@ struct RegionDetailContainer: View {
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
+            // The image can't say that problems and emergency warnings are missing.
+            .disabled(detail.isOverview)
         }
 
         private func shareWarning(includeProblems: Bool) {

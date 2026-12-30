@@ -6,7 +6,7 @@
 Let users set a threshold (e.g., level 3+) and get notified when their favorited regions hit it. Could use background app refresh to check the API periodically.
 
 ### ~~Offline Caching~~ (Done)
-Implemented in `CacheService.swift`. File-based JSON cache in the OS caches directory with a 4-hour freshness window. The app now loads cached data instantly on launch, skips the network when cache is fresh, and falls back to stale cache on network failure.
+Implemented in `CacheService.swift` as JSON files in the OS caches directory. The region list and forecast pages show the saved copy at once, marked with its age, while new forecasts download. The saved copy stays if the download fails. Days that have passed are never shown as current. See [platform integration](platform-integration.md#saved-forecasts-in-the-app).
 
 ### ~~Siri / App Shortcuts Integration~~ (Done)
 Fully implemented across `GetAvalancheWarningIntent.swift`, `AppShortcuts.swift`, `AvalancheWarningSnippetView.swift`, and `RegionConfigOptionAppEntity.swift`. Supports Norway, Sweden, Iceland, and current-position queries with voice dialog, visual snippets, and localized Siri phrases in all eight app languages.
@@ -30,8 +30,11 @@ Implemented in `RegionSummary.swift`. Shows rising/stable/falling trend arrows c
 ### Share Warnings
 Generate a shareable image or link of the current forecast, useful for group trip planning.
 
-### Interactive Map Improvements
-The map already shows colored polygons. Adding the ability to tap for a quick summary popup, or filtering by danger level, would add value.
+### ~~Interactive Map Improvements~~ (Done)
+Tapping a region outlines it and shows a card with its level, warnings and avalanche problems. The card opens the full forecast, and a control below it chooses the day. See `MapForecastCard.swift` and `BrowserMap.swift`.
+
+### Each Region's Own Mountains
+The skyline behind the danger level is a drawing. It could follow a real ridge in each region, such as the Lyngen Alps or Tröllaskagi.
 
 ### Apple Watch Complications with Multiple Regions
 Currently the watch widget shows one region. A "stack" of favorites would be useful for people who travel between areas.

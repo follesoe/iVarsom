@@ -7,6 +7,7 @@ struct EmergencyWarningBanner: View {
     var translatedTexts: [String: String] = [:]
     var font: Font = .subheadline
     var verticalPadding: CGFloat = 10
+    var leadingPadding: CGFloat = 22
 
     private var backgroundColor: Color {
         colorScheme == .dark ? .white : .black
@@ -32,7 +33,7 @@ struct EmergencyWarningBanner: View {
                 .speechLocale(textLanguageCode)
             Spacer()
         }
-        .padding(.leading, 22)
+        .padding(.leading, leadingPadding)
         .padding(.trailing, 12)
         .padding(.vertical, verticalPadding)
         .background(backgroundColor)

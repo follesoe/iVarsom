@@ -12,13 +12,18 @@ enum BrowserTab: String, Hashable, Sendable {
 ///
 /// Regular width shows the region list beside a detail column holding either
 /// the map or a forecast chosen from the list. Compact width splits the same
-/// content into tabs. A forecast chosen on the map appears in a sheet over the
-/// map, in both widths where the system can place that sheet beside the map.
+/// content into tabs. A region chosen on the map is outlined there, with a card
+/// that opens its forecast in a sheet over the map. Where the system can place
+/// that sheet beside the map, the forecast opens at once.
 struct AdaptiveBrowserState: Equatable, Sendable {
     /// The compact tab, remembered while the window is regular width.
     var tab: BrowserTab = .regions
-    /// A forecast chosen on the map is presented over the map.
+    /// The forecast of the region chosen on the map is open over the map.
     var isMapDetailPresented = false
+    /// The selection belongs to the map rather than to the list's own page.
+    var isSelectionOnMap = false
+    /// The day on the map, counted from today.
+    var mapDay = 0
     /// Whether regular width keeps a map forecast in a sheet beside the map.
     /// Without leading sheet placement (before iOS 27, or on the Mac), the
     /// forecast moves to the detail column instead.
@@ -35,43 +40,41 @@ struct AdaptiveBrowserState: Equatable, Sendable {
 
     /// Whether the regular-width detail column shows the map.
     func detailShowsMap(hasSelection: Bool) -> Bool {
-        !hasSelection || isMapDetailPresented
+        !hasSelection || isSelectionOnMap
     }
 
-    /// Called when the window becomes regular width.
-    ///
-    /// - Returns: Whether to clear the region selection, so the detail column
-    ///   shows the map that filled the screen instead of an earlier forecast.
-    mutating func expand() -> Bool {
-        if isMapDetailPresented {
-            if !keepsMapDetailInRegularWidth { isMapDetailPresented = false }
-            return false
+    /// Called when the window becomes regular width. The map that filled the
+    /// screen stays, with a region opened earlier in the list outlined on it.
+    mutating func expand() {
+        if isMapDetailPresented, !keepsMapDetailInRegularWidth {
+            isMapDetailPresented = false
+            isSelectionOnMap = false
+        } else if tab == .map {
+            isSelectionOnMap = true
         }
-        return tab == .map
     }
 
     /// Called when the window becomes compact width.
     mutating func collapse(hasSelection: Bool) {
-        if isMapDetailPresented {
-            tab = .map  // Keep the forecast over the map.
-        } else if hasSelection {
-            tab = .regions  // A forecast in the detail column continues full screen.
-        }
+        guard hasSelection else { return }
+        // A forecast in the detail column continues full screen.
+        tab = isSelectionOnMap ? .map : .regions
     }
 
-    /// A region was chosen on the map.
-    ///
-    /// - Parameter isRegular: The current width. Returns whether the forecast
-    ///   is presented over the map rather than in the detail column.
-    @discardableResult
-    mutating func showMapDetail(isRegular: Bool) -> Bool {
+    /// A region was chosen on the map, which outlines it.
+    mutating func chooseOnMap(isRegular: Bool) {
         tab = .map
-        isMapDetailPresented = !isRegular || keepsMapDetailInRegularWidth
-        return isMapDetailPresented
+        isSelectionOnMap = true
+        isMapDetailPresented = isRegular && keepsMapDetailInRegularWidth
     }
 
-    /// The person dismissed the forecast over the map. The caller clears the
-    /// selection, so the map stays in view.
+    /// The card on the map was pulled up to the full forecast.
+    mutating func openMapDetail(isRegular: Bool) {
+        isMapDetailPresented = !isRegular || keepsMapDetailInRegularWidth
+        isSelectionOnMap = isMapDetailPresented
+    }
+
+    /// The person dismissed the forecast over the map, which stays in view.
     mutating func dismissMapDetail() {
         isMapDetailPresented = false
     }
@@ -81,16 +84,17 @@ struct AdaptiveBrowserState: Equatable, Sendable {
     mutating func selectFromList() {
         tab = .regions
         isMapDetailPresented = false
+        isSelectionOnMap = false
     }
 
-    /// The detail column switched back to the map in regular width.
+    /// The detail column switched from a forecast to the map in regular width.
     mutating func returnToMap() {
         tab = .map
+        isSelectionOnMap = true
     }
 
     /// Deep links, widgets and Shortcuts open the forecast in the Regions tab.
     mutating func openForecast() {
-        tab = .regions
-        isMapDetailPresented = false
+        selectFromList()
     }
 }

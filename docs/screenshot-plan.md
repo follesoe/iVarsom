@@ -3,9 +3,9 @@
 A reusable way to retake every store screenshot with one consistent, interesting
 forecast day. Written 29 December 2026 for [#19](https://github.com/follesoe/iVarsom/issues/19).
 
-**Status:** the scene date is chosen and tried in the app. The tooling under
-[What to build](#what-to-build) does not exist yet. Take the store set after the UX
-round planned before 6.1.
+**Status:** the new look for 6.1 is in place, and [one command](#one-command) takes the app's
+own screens on iPhone and iPad. Widgets, iPhone Duo, the Mac and the app preview are still
+done by hand; see [By hand](#by-hand). The whole set was retaken on 30 December 2026.
 
 ## The rule
 
@@ -52,15 +52,17 @@ day for the whole set. That is the only way to get one shared date everywhere.
 ## Known traps
 
 1. **The Swedish list and map ignore the preview date.** The provider's overview has no
-   date parameter, and the app labels today's levels with the preview date. On 29 December
-   the list showed Kebnekaisefjällen on 19 March as not assessed, while the real level was
-   4. In season this looks believable, so it is easy to miss. Do not publish a Swedish
-   list or map until recordings are in place. Forecast pages use dated bulletins and are
-   not affected.
+   date parameter, and the app labels today's levels with the preview date. A forecast page
+   uses dated bulletins, so the two can disagree: on 30 December the map had Södra
+   Lapplandsfjällen on 1 while its forecast for 19 March said 3. In season this looks
+   believable, so it is easy to miss. `scripts/record_forecasts.py` prepares the overview for
+   the chosen day, and `scripts/screenshots.sh` uses it. Without a recording, never publish a
+   Swedish list or map.
 2. **Iceland is empty at a past date.** Hide it in Settings for Norway and Sweden scenes.
 3. **Links can prompt.** The first `simctl openurl` on a simulator shows "Open in…?".
-4. **Cold starts are slow.** The lists were still empty 11 seconds after launch. Wait for
-   the data, not for a fixed time.
+4. **Saved forecasts come first.** A repeat launch shows the previous list with a clock and
+   a time in the section headers, also after a change of preview date. Wait until the clocks
+   are gone. A first launch on a new simulator can take several seconds.
 5. **The Siri tip** can take space on the forecast page.
 6. **Widgets need the clock in shared preferences**, and an ad hoc signed build. See
    [Widget capture setup](iphone-duo.md#widget-capture-setup).
@@ -73,7 +75,14 @@ day for the whole set. That is the only way to get one shared date everywhere.
    xcrun simctl status_bar <device> override --time 2026-03-19T09:41:00.000+01:00
    ```
 
-   The Lock Screen clock is not tested with this override.
+   The Lock Screen clock is not tested with this override. The iPad writes this date in
+   English in every language, and changing the simulator's language does not help.
+8. **English forecasts can contain other languages.** The assessment and snowpack notes from
+   Norway are in Norwegian. On 19 March, the English forecast for Kebnekaisefjällen has a
+   Swedish sentence. The English forecast pictures therefore use Abisko/Riksgränsfjällen.
+9. **An iPad starts in portrait**, and `simctl` can't turn it. The first turn right after a
+   start is ignored. Choose Full Screen Apps in Settings › Multitasking & Gestures, or the
+   status bar has the app's name in the simulator's language.
 
 ## Scenes
 
@@ -82,9 +91,9 @@ At most ten images per device class and locale. Widgets lead, as #19 asks.
 | # | Scene | iPhone | iPad | Duo | Mac |
 | --- | --- | :-: | :-: | :-: | :-: |
 | 1 | Home Screen or desktop widgets | ✓ | ✓ | ✓ | ✓ |
-| 2 | Map of Norway and Sweden | ✓ | ✓ | ✓ | ✓ |
+| 2 | Map with a region chosen, showing its card (iPhone, Mac) or forecast (iPad, Duo) | ✓ | ✓ | ✓ | ✓ |
 | 3 | Main forecast with avalanche problems | ✓ | ✓ | ✓ | ✓ |
-| 4 | Region list with favorites | ✓ | | | |
+| 4 | Region list with the local tile and two favorites | ✓ | | | |
 | 5 | Lock Screen widgets | ✓ | ✓ | | |
 | 6 | Iceland map | ✓ | ✓ | | ✓ |
 | 7 | Iceland forecast | ✓ | ✓ | | ✓ |
@@ -93,22 +102,35 @@ At most ten images per device class and locale. Widgets lead, as #19 asks.
 | 10 | Forecast on the outer display | | | ✓ | |
 
 Locales are `en-US`, `no` and `sv`. Use Swedish forecasts in the Swedish set, so no
-Norwegian text appears there. Revisit the list after the UX round.
+Norwegian text appears there. In English, the assessment and snowpack cards of Norwegian
+forecasts are in Norwegian: keep them out of the picture.
 
-## What to build
+## One command
 
-1. **Recordings.** A script saves the providers' responses for a chosen date to a folder.
-   For Sweden it fills the overview with the levels from that day's bulletins, which fixes
-   trap 1. A Debug-only branch in `URLSessionTransport` answers from the folder, so the
-   app, widgets and Siri share it without other changes. The script copies the folder to
-   the app-group container. This also makes captures fast and repeatable.
-2. **Scenes.** A Debug-only `SKREDVARSEL_SCENE` launch value opens the map, a region, the
-   list or Settings directly. It also hides the Siri tip and the review and location
-   prompts, and reports when the data is loaded.
-3. **One command.** `scripts/screenshots.sh` reads a scene list and, for each locale and
-   device, sets the language, status bar and scene, waits, and calls the existing
-   `screenshots_simulator.sh`, `screenshots_duo.sh` and `screenshots_mac.sh`. New images go
-   to `build/screenshots` with a contact sheet. They move to `fastlane/` only after review.
+Build Debug, install it on the simulator, and run:
+
+```sh
+scripts/screenshots.sh --device <simulator> --kind iphone
+scripts/screenshots.sh --device <simulator> --kind ipad
+scripts/screenshots.sh --device <simulator> --kind iphone --country iceland
+```
+
+It takes scenes 2, 3 and 8, and 4 and 9 on iPhone, in all three languages, and puts them in a
+new folder in `build/screenshots` with a contact sheet. Use iPhone 18 Pro Max and iPad Pro
+13-inch for the store's sizes. With `--country iceland` it takes scenes 6 and 7 from the
+forecasts recorded on 29 December 2026. Nothing moves to `fastlane/` before review. The parts:
+
+- **Recordings.** `scripts/record_forecasts.py <date>` writes the Swedish overview for that day
+  to `build/forecast-recordings/<date>`. The screenshot command runs it when needed, and copies
+  the folder to the app group. `ForecastRecording` in a Debug build answers from there and saves
+  every other response the first time, so later runs are quick and give the same pictures.
+- **Scenes.** `SKREDVARSEL_SCENE` opens a screen directly in a Debug build: `list`, `settings`,
+  `map`, `map:3017`, `overview:3017` (every region, with one chosen) or `forecast:3017`.
+- **Checks.** An image is taken again while the app has not drawn anything, or while the
+  simulator draws the Dynamic Island. A map without its background is not detected: look for it.
+
+The command sets the favorites, location, appearance and status bar. It puts the favorites and
+appearance back afterwards, and leaves the simulated location and location access in place.
 
 These steps stay manual:
 
@@ -116,6 +138,31 @@ These steps stay manual:
   screenshots, then reuse it.
 - Folding and rotating iPhone Duo, and rotating iPad. The script can check the image size
   and stop if it is wrong.
+
+## By hand
+
+- **Favorites.** A star tapped in the app stays in the simulator's iCloud store and overrides
+  the favorites the script sets.
+- **Home Screen widgets.** They follow the simulator's language and read the preview date from
+  the app group. Set the status bar to 17:05, since they say "Downloaded 17:00". Remove the
+  Calendar icon, which shows the real date.
+- **Lock Screen widgets.** Clear the status bar time and the preview date, and use today's
+  forecasts: the clock there can't be moved.
+- **iPhone Duo.** Answer the widget's location question first. Use Partially Open for the map
+  with a forecast, and Open with the sidebar hidden for two columns.
+- **Mac.** Use a copy of the project with another bundle ID, so that the installed app, its
+  widget and its favorites stay untouched. The window is 1280 × 826 points on a Retina screen;
+  cut off the title bar (`2560x1600+0+52`) and convert to sRGB. The desktop widgets were left
+  out in 6.1, since they need the person's own desktop.
+- **App preview.** 886 × 1920 for iPhone and 1600 × 1200 for iPad, 30 frames per second, 15 to 30
+  seconds, H.264, with a silent stereo track. The picture at 5 seconds becomes the poster, so show
+  the danger level there. Clips from `simctl` have uneven frame times: convert them to 30 frames per
+  second before cutting. Captions need about 62 px to be readable in the store, and stay for the
+  whole scene. Show only Norway when changing the map's day, since the Swedish overview has
+  one day.
+- **iPad preview.** Record in landscape. The first turn after the simulator starts is ignored, so
+  turn it twice. Slow scrolls stutter in the recording: show the forecast page standing still. In
+  Swedish, tap Kebnekaisefjällen and then Abisko on the map in place of changing the day.
 
 ## Every time
 
@@ -125,9 +172,13 @@ These steps stay manual:
 3. Run the command and review the contact sheet: language, date, levels, map tiles,
    cropped text, prompts.
 4. Compare the danger levels in the images with varsom.no, lavinprognoser.se and vedur.is.
-5. Move the approved images to `fastlane/`, then run `fastlane ios validate_release`.
+5. Move the approved images and movies to `fastlane/`, then run `fastlane ios validate_release`.
+   Movies go in `fastlane/app_previews_ios/<locale>/`, with Apple's device type in the name:
+   `01_iphone_67_preview.mp4` and `01_ipad_pro_3gen_129_preview.mp4`.
 6. Clear the status bar, preview date and scene values on the simulators.
 7. Upload with `scripts/prepare_release.sh`. It replaces all screenshots in both drafts.
+8. Upload the movies with `scripts/previews_upload.sh <version>`. See
+   [App previews](release-6.1.md#app-previews).
 
 ## Saved so far
 

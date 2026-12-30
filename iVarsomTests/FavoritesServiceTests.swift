@@ -23,6 +23,22 @@ struct FavoritesServiceTests {
         #expect(preferences.defaults.array(forKey: "favoriteRegionIds") as? [Int] == [3006, 3003])
     }
 
+    @Test("Only the listed favorites change places", arguments: [
+        ([3, 1], [3, 2, 1, 4]), ([4, 3, 2, 1], [4, 3, 2, 1]), ([2], [1, 2, 3, 4]), ([], [1, 2, 3, 4]),
+        // Not favorites, or the same one twice: nothing may be lost or added.
+        ([1, 9], [1, 2, 3, 4]), ([3, 3], [1, 2, 3, 4]),
+    ] as [([Int], [Int])])
+    func reordering(order: [Int], expected: [Int]) {
+        let preferences = TestPreferences()
+        let cloud = TestCloudStore()
+        cloud.value = [1, 2, 3, 4]
+        let favorites = FavoritesService(defaults: preferences.defaults, cloudStore: cloud, migrateLegacyDefaults: false)
+        favorites.reorder(order)
+        #expect(favorites.ids == expected)
+        #expect(cloud.value == expected)
+        #expect(preferences.defaults.array(forKey: "favoriteRegionIds") as? [Int] == expected)
+    }
+
     @Test func cloudDeletionReplacesLocalSnapshot() {
         let preferences = TestPreferences()
         let cloud = TestCloudStore()

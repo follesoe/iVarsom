@@ -54,3 +54,14 @@ struct AvalancheProblem: Sendable, Codable {
 extension AvalancheProblem: Identifiable {
     var id: Int { AvalancheProblemId }
 }
+
+extension AvalancheProblem {
+    /// "Wind drifted snow (slab avalanches)" as a title and a kind of avalanche.
+    static func splitName(_ name: String) -> (title: String, kind: String?) {
+        guard name.hasSuffix(")"), let open = name.lastIndex(of: "("),
+            let title = String(name[..<open]).trimmedText,
+            let kind = String(name[name.index(after: open)...].dropLast()).trimmedText
+        else { return (name, nil) }
+        return (title, kind.firstUppercased)
+    }
+}

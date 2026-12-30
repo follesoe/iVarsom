@@ -18,12 +18,12 @@ The hierarchy is the same on both displays, as the HIG asks: the inner display a
 
 Folding switches between the compact `TabView` and the regular `NavigationSplitView`. `AdaptiveBrowserState` (in `ViewModels`) holds what must carry across, and `ContentView` applies it when the size class changes:
 
-- **Map camera**: one camera position shared by both maps. The map stores its camera when a pan ends, so the other map opens at the same place. The map centers on the person's location once per launch, or when they choose Show My Location; after that it keeps the position they chose, through activations and folds.
-- **Map forecast**: a forecast chosen on the map is a sheet presented from the root, so it stays over the map through a fold. In regular width it uses `presentationPlacement(.leading)` (iOS 27) to keep the map visible; the system keeps sheets out of the fold, giving map-beside-forecast in book pose and map-above-forecast in laptop pose. Before iOS 27, and on the Mac, a map selection in regular width fills the detail column as before.
+- **Map camera**: one camera position shared by both maps. The map stores its camera when a pan ends, so the other map opens at the same place. The map centers on the person's location once per launch, or when they choose Show My Location; after that it keeps the position they chose, through activations and folds. Coming to the map from a region's forecast shows that region with its surroundings (`RegionMapCamera.show(regionID:isRequested:)`). Changing to the Map tab again keeps the map where it has since been moved, unless another region was opened in between. The buttons that show the region on the map always bring it into view.
+- **Map selection**: a region chosen on the map is outlined and shows a small card with its level (`isSelectionOnMap`). In compact width the card opens the full forecast, for the day chosen on the map (`mapDay`), as a sheet presented from the root, so it stays over the map through a fold. In regular width on iOS 27 the forecast opens at once at the leading edge with `presentationPlacement(.leading)`, and the map stays in use beside it: other regions and days change the forecast. The system keeps sheets out of the fold, giving map-beside-forecast in book pose and map-above-forecast in laptop pose. Before iOS 27, and on the Mac, the card opens the forecast in the detail column.
 - **Tab after folding**: a forecast in the detail column continues in the Regions tab; the map, with or without its sheet, continues in the Map tab. Unfolding from the map shows the map rather than an earlier forecast.
 - **Side effects**: catalog refresh and location re-centering run on scene activation in `ContentView`, so rebuilding a layout doesn't repeat them.
 
-Dismissing the map's sheet clears the selection, so the map stays in view. Choosing from the list or opening a deep link closes the sheet and shows the forecast in the detail column or Regions tab.
+Closing the sheet in compact width returns to the map with the region still on its card; tapping outside the regions clears it. Beside the map, closing the forecast clears the selection. Choosing from the list or opening a deep link closes the sheet and shows the forecast in the detail column or Regions tab.
 
 ### Bars
 
@@ -35,7 +35,7 @@ Dismissing the map's sheet clears the selection, so the map stays in view. Choos
 
 ### Wide and folded forecasts
 
-`ForecastColumnsLayout` shows the summary and day picker beside the avalanche problems when both columns can be at least 340 pt wide (scaled with Dynamic Type): iPad, Mac windows, and the inner display with the sidebar hidden. With a vertical fold in the view, `GeometryProxy.reservedRegions(kind: .division, options: .includeInactive)` (iOS 27.1) puts the gap on the fold like a two-page spread; including the inactive fold keeps columns still while the device folds. Narrower layouts stack the same two views, preserving their state. The day picker re-centers the selected day when its width changes.
+`ForecastColumnsLayout` shows the week, summary, danger assessment and travel advice beside the avalanche problems and weather when both columns can be at least 340 pt wide (scaled with Dynamic Type): iPad, Mac windows, and the inner display with the sidebar hidden. The cards after them (snowpack, map, source) each continue in the column that is shorter so far, and the region map grows to fill what is left. With a vertical fold in the view, `GeometryProxy.reservedRegions(kind: .division, options: .includeInactive)` (iOS 27.1) puts the gap on the fold like a two-page spread; including the inactive fold keeps columns still while the device folds. Narrower layouts stack the same views, preserving their state.
 
 ### Deliberately not used
 
@@ -50,10 +50,10 @@ Use the iPhone Duo simulator in Xcode 27.1. Device Hub's Closed, Partially Open 
 
 Check:
 
-1. Closed portrait and landscape: vertical bars, the forecast and map sheets, list scrolling to the attribution.
-2. Open both ways round: map in the detail column, a map tap presenting the forecast at the leading edge, the two-column forecast with the sidebar hidden.
+1. Closed portrait and landscape: vertical bars, the map's card and day control, the forecast opened from the card, list scrolling to the attribution.
+2. Open both ways round: map in the detail column, a map tap presenting the forecast at the leading edge, another region and day while it is open, the two-column forecast with the sidebar hidden.
 3. Partially open in book and laptop poses: the 50/50 split, sheets clear of the fold, map controls clear of the fold and bars, columns meeting at the fold.
-4. Fold and unfold mid-task: from the map with and without its sheet, from a forecast chosen in the list, and after panning the map.
+4. Fold and unfold mid-task: from the map with only the card and with the forecast open, from a forecast chosen in the list, and after panning the map.
 5. Split View on both sides of the inner display.
 
 `AdaptiveBrowserStateTests` and `ForecastColumnsLayoutTests` cover the transition rules and column geometry.

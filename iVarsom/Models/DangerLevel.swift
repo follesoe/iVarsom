@@ -25,6 +25,9 @@ public enum DangerLevel: String, Codable, Sendable, CustomStringConvertible, Com
         return Color("DangerLevel\(self.rawValue)")
     }
 
+    /// For text on `color`, in both light and dark appearance.
+    var contentColor: Color { self == .level5 ? .white : .black }
+
     public var localizedName: String {
         switch self {
         case .unknown: return String(localized: "Not assessed")

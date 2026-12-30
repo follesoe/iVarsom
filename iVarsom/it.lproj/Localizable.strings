@@ -16,8 +16,11 @@
 /* Data source - both countries */
 "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency." = "Dati del Servizio norvegese di allerta valanghe e dell’Agenzia svedese per la protezione dell’ambiente.";
 
-/* Section header for favorites */
-"Favorites" = "Preferiti";
+/* The regions list: its title, and the actions on a favorite */
+"Avalanche danger" = "Pericolo valanghe";
+"Favorite" = "Preferito";
+"Move Up" = "Sposta su";
+"Move Down" = "Sposta giù";
 
 /* Section header for Norwegian regions */
 "Norway" = "Norvegia";
@@ -45,6 +48,10 @@
 
 /* Loading text on details view */
 "Loading Details" = "Caricamento dettagli…";
+
+/* The forecast page while only the danger level is known */
+"Loading avalanche problems…" = "Caricamento problemi valanghivi…";
+"The full forecast could not be loaded." = "Impossibile caricare il bollettino completo.";
 
 /* Loading text for warnings with region name */
 "Loading warnings for %@" = "Caricamento del bollettino per %@…";
@@ -75,12 +82,6 @@
 
 /* Published date/time format */
 "Published: %@" = "Pubblicato: %@";
-
-/* Avalanche problem */
-"Avalanche problem" = "Problema valanghivo";
-
-/* Avalanche problems */
-"Avalanche problems" = "Problemi valanghivi";
 
 /* Link text */
 "Read complete warning on Varsom.no." = "Leggi il bollettino completo su Varsom.no";
@@ -115,6 +116,9 @@
 /* Map tab title */
 "Map" = "Mappa";
 
+/* The small map on a region's forecast page */
+"Show on Map" = "Mostra sulla mappa";
+
 /* Accessibility - Danger level with number and name */
 "Danger level %@, %@" = "Grado di pericolo %@, %@";
 
@@ -123,6 +127,9 @@
 
 /* Accessibility - All aspects exposed */
 "All aspects exposed" = "Tutte le esposizioni coinvolte";
+
+/* Below a drawing of the exposed aspects, when all are */
+"All aspects" = "Tutte le esposizioni";
 
 /* Accessibility - No aspects exposed */
 "No aspects exposed" = "Nessuna esposizione coinvolta";
@@ -159,6 +166,24 @@
 "Danger stable" = "Pericolo invariato";
 "Danger falling" = "Pericolo in diminuzione";
 
+/* When the danger changes during the day. %@ is a time, such as 15:00 */
+"Danger increasing from %@" = "Pericolo in aumento dalle %@";
+"Danger decreasing from %@" = "Pericolo in diminuzione dalle %@";
+
+/* The same beside the danger level, where there is little room */
+"Rising from %@" = "In aumento dalle %@";
+"Falling from %@" = "In diminuzione dalle %@";
+
+/* Heading for the provider's advice for travel in avalanche terrain */
+"Travel advice" = "Consigli comportamentali";
+
+/* Headings for the weather and snowpack on the forecast page */
+"Mountain weather" = "Meteo in montagna";
+"Snowpack" = "Manto nevoso";
+"Weak layers" = "Strati deboli";
+"Recent avalanches" = "Valanghe recenti";
+"Observations" = "Osservazioni";
+
 /* Share menu option for summary only */
 "Share summary" = "Condividi riepilogo";
 
@@ -177,8 +202,8 @@
 /* Translation in progress indicator */
 "Translating..." = "Traduzione in corso…";
 
-/* Indicator that text was machine translated from English */
-"Machine translated from English" = "Tradotto automaticamente dall’inglese";
+/* Indicator that text was machine translated */
+"Machine translated" = "Tradotto automaticamente";
 
 /* Accessibility - Compass directions */
 "North" = "Nord";
@@ -189,6 +214,16 @@
 "SouthWest" = "Sud-Ovest";
 "West" = "Ovest";
 "NorthWest" = "Nord-Ovest";
+
+/* Compass directions as letters, below a drawing of the exposed aspects */
+"N" = "N";
+"NE" = "NE";
+"E" = "E";
+"SE" = "SE";
+"S" = "S";
+"SW" = "SO";
+"W" = "O";
+"NW" = "NO";
 
 /* Forecast widgets and Shortcuts */
 "Forecast day" = "Giorno del bollettino";
@@ -202,6 +237,7 @@
 "Summary" = "Riepilogo";
 "Valid until" = "Valido fino al";
 "No forecast available for this day" = "Nessun bollettino disponibile per questo giorno.";
+"This is an example. Choose a region to see its forecast." = "Questo è un esempio. Scegli una regione per vedere il suo bollettino.";
 "Open avalanche forecast" = "Apri il bollettino valanghe";
 "Open local forecast" = "Apri il bollettino locale";
 "Open the full bulletin for a region or your current position." = "Apri il bollettino di una regione o della tua posizione attuale.";

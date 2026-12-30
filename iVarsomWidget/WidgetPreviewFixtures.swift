@@ -7,7 +7,8 @@ enum WidgetPreviewFixtures {
     static let date = Date(timeIntervalSince1970: 1_796_135_760) // 1 Dec 2026, 14:36 UTC
 
     static func entry(regionID: Int = 3007, cached: Bool = false,
-                      emergency: Bool = false, unavailable: Bool = false,
+                      emergency: Bool = false, unavailable: Bool = false, levels: [DangerLevel]? = nil,
+                      fallsAfter: TimeInterval? = nil,
                       parts: [(part: ForecastPart, level: DangerLevel)]? = nil, localPartID: Int? = nil) -> WarningEntry {
         let region = RegionOption.regions.first { $0.id == regionID }!
         let configuration = SelectRegion()
@@ -19,10 +20,11 @@ enum WidgetPreviewFixtures {
                 RegId: index, RegionId: regionID, RegionName: region.name,
                 RegionTypeName: "A", ValidFrom: day, ValidTo: day.addingTimeInterval(86_400),
                 NextWarningTime: day, PublishTime: day,
-                DangerLevel: emergency ? .level4 : parts?.map(\.level).max() ?? .level1,
+                DangerLevel: emergency ? .level4 : parts?.map(\.level).max() ?? levels?[index] ?? .level1,
                 MainText: (parts ?? []).map { "\($0.part.shortName): \($0.level.description). " }.joined() + text,
                 LangKey: 2,
                 EmergencyWarning: emergency ? "Large natural avalanches are expected. Avoid avalanche terrain and runout zones throughout the forecast period." : nil)
+            warning.DangerDecreaseTime = fallsAfter.map(day.addingTimeInterval)
             warning.Parts = parts?.enumerated().map { offset, part in
                 var own = warning
                 own.RegId = (offset + 1) * 100 + index
@@ -41,6 +43,10 @@ enum WidgetPreviewFixtures {
             downloadedAt: date, isCached: cached)
     }
 
+    /// Different levels through the week, falling during the day.
+    static var changing: WarningEntry {
+        entry(regionID: 3017, levels: [.level2, .level4, .level3, .level5, .unknown], fallsAfter: 2 * 3600)
+    }
     static var longText: WarningEntry { entry(regionID: 100002, cached: true, emergency: true) }
     static var iceland: WarningEntry { entry(regionID: 200001, cached: true) }
     /// A Swedish region split into parts, with the provider's longest names.

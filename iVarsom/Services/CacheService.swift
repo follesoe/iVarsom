@@ -2,8 +2,13 @@ import Foundation
 
 struct CacheEntry<T: Codable>: Codable {
     let cachedAt: Date
+    /// The language the forecasts were requested in, as `SharedForecastStore.languageKey`.
+    /// `nil` in files from before 6.1.
+    let language: String?
     let data: T
 }
+
+extension CacheEntry: Sendable where T: Sendable {}
 
 private struct CacheMetadata: Codable {
     let cachedAt: Date
@@ -12,20 +17,22 @@ private struct CacheMetadata: Codable {
 /// Protocol for caching avalanche warning data as JSON files.
 ///
 /// All operations are best-effort — loads return `nil` on miss,
-/// saves silently swallow errors. Cache is a performance optimization,
-/// not a source of truth.
+/// saves silently swallow errors. The app shows saved forecasts at launch and
+/// when a download fails, marked with `cachedAt`; the providers stay the source
+/// of truth.
 protocol CacheServiceProtocol: Sendable {
     /// Load cached region summaries for a country, or `nil` if no cache exists.
-    func loadRegions(country: Country) async -> [RegionSummary]?
+    func loadRegions(country: Country) async -> CacheEntry<[RegionSummary]>?
 
-    /// Save region summaries to disk for the given country.
-    func saveRegions(_ regions: [RegionSummary], country: Country) async
+    /// Save region summaries to disk for the given country. `downloadedAt` is
+    /// earlier than now when some of them were saved before.
+    func saveRegions(_ regions: [RegionSummary], country: Country, language: String?, downloadedAt: Date?) async
 
     /// Load cached detailed warnings for a region, or `nil` if no cache exists.
-    func loadWarningsDetailed(regionId: Int) async -> [AvalancheWarningDetailed]?
+    func loadWarningsDetailed(regionId: Int) async -> CacheEntry<[AvalancheWarningDetailed]>?
 
     /// Save detailed warnings to disk for the given region.
-    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int) async
+    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int, language: String?) async
 
     /// Returns `true` if the region cache for the given country is less than 4 hours old.
     func isFresh(country: Country) async -> Bool
@@ -62,20 +69,22 @@ actor CacheService: CacheServiceProtocol {
         self.decoder.dateDecodingStrategy = .varsomDate
     }
 
-    func loadRegions(country: Country) -> [RegionSummary]? {
+    func loadRegions(country: Country) -> CacheEntry<[RegionSummary]>? {
         return load(from: regionsFileName(country: country))
     }
 
-    func saveRegions(_ regions: [RegionSummary], country: Country) {
-        save(regions, to: regionsFileName(country: country))
+    func saveRegions(
+        _ regions: [RegionSummary], country: Country, language: String? = nil, downloadedAt: Date? = nil
+    ) {
+        save(regions, to: regionsFileName(country: country), language: language, cachedAt: downloadedAt)
     }
 
-    func loadWarningsDetailed(regionId: Int) -> [AvalancheWarningDetailed]? {
+    func loadWarningsDetailed(regionId: Int) -> CacheEntry<[AvalancheWarningDetailed]>? {
         return load(from: warningsFileName(regionId: regionId))
     }
 
-    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int) {
-        save(warnings, to: warningsFileName(regionId: regionId))
+    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int, language: String? = nil) {
+        save(warnings, to: warningsFileName(regionId: regionId), language: language)
     }
 
     func isFresh(country: Country) -> Bool {
@@ -112,17 +121,16 @@ actor CacheService: CacheServiceProtocol {
         try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
     }
 
-    private func save<T: Codable>(_ data: T, to fileName: String) {
+    private func save<T: Codable>(_ data: T, to fileName: String, language: String?, cachedAt: Date? = nil) {
         ensureDirectoryExists()
-        let entry = CacheEntry(cachedAt: now(), data: data)
+        let entry = CacheEntry(cachedAt: cachedAt ?? now(), language: language, data: data)
         guard let jsonData = try? encoder.encode(entry) else { return }
         try? jsonData.write(to: fileURL(for: fileName), options: .atomic)
     }
 
-    private func load<T: Codable>(from fileName: String) -> T? {
+    private func load<T: Codable>(from fileName: String) -> CacheEntry<T>? {
         guard let data = try? Data(contentsOf: fileURL(for: fileName)) else { return nil }
-        let entry = try? decoder.decode(CacheEntry<T>.self, from: data)
-        return entry?.data
+        return try? decoder.decode(CacheEntry<T>.self, from: data)
     }
 
     private func checkFreshness(of fileName: String) -> Bool {

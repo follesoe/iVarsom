@@ -36,8 +36,8 @@ struct IcelandTests {
         #expect(Set(values.map(\.RegId)).count == 3)
         #expect(values[0].PublishTime.timeIntervalSince(Self.date("2026-11-19T13:19:34Z")) > 0.11)
         #expect(values.last?.validityEnd == Self.date("2026-11-22T00:00:00Z"))
-        #expect(values.first?.AvalancheDanger?.contains("Cold and light winds.") == true)
-        #expect(values.first?.AvalancheDanger?.contains("A small slab was observed.") == true)
+        #expect(values.first?.MountainWeather?.Comment == "Cold and light winds.")
+        #expect(values.first?.snowpackNotes.map(\.text) == ["Persistent weak layers.", "A small slab was observed."])
     }
 
     @Test func widgetChangesAtIcelandicMidnightAndExpiresAfterLastDay() throws {
@@ -76,7 +76,7 @@ struct IcelandTests {
         let directory = TemporaryDirectory()
         let cache = CacheService(directory: directory.url)
         await cache.saveWarningsDetailed(try warnings(), regionId: 200002)
-        let restored = try #require(await cache.loadWarningsDetailed(regionId: 200002))
+        let restored = try #require(await cache.loadWarningsDetailed(regionId: 200002)?.data)
         #expect(restored.count == 3)
         #expect(ForecastRefreshPolicy.nextRefresh(warnings: restored.map(\.summary), downloadedAt: now)
             == now.addingTimeInterval(4 * 60 * 60))
@@ -199,8 +199,9 @@ struct IcelandTests {
             }
             return region
         }
+        let savedAt = now.addingTimeInterval(-6 * 3600)
         await cache.saveRegions([region(200004, days: [-1, 0], danger: .level4),
-                                 region(200001, days: [0], danger: .level4)], country: .iceland)
+                                 region(200001, days: [0], danger: .level4)], country: .iceland, downloadedAt: savedAt)
         let iceland = StubIcelandClient(), date = now
         iceland.regions = .success([region(200001, days: [0], danger: .level2)])
         iceland.failedRegionIDs = [200004, 200005]
@@ -210,6 +211,10 @@ struct IcelandTests {
         let catalog = try await repository.loadRegions()
         #expect(!catalog.isEntirelyFresh)
         #expect(catalog.iceland.map(\.id) == [200004, 200001, 200005])
+        // The restored region's age counts for the country, also in the next saved copy.
+        #expect(catalog.savedAt(.iceland) == savedAt)
+        #expect(catalog.savedAt(.norway) == nil)
+        #expect(await cache.loadRegions(country: .iceland)?.cachedAt == savedAt)
         // The saved day still in effect remains; yesterday's level does not.
         #expect(catalog.iceland[0].AvalancheWarningList.map(\.ValidFrom) == [today])
         #expect(catalog.iceland[0].AvalancheWarningList.map(\.DangerLevel) == [.level4])

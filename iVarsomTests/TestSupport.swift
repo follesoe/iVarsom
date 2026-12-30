@@ -70,6 +70,15 @@ enum Fixtures {
             Id: 100003, Name: "Södra Jämtlandsfjällen", TypeName: "A", AvalancheWarningList: [splitWarning().summary])
     }
 
+    /// A region with one forecast for each day, counted from the fixture date.
+    static func region(_ id: Int = 3003, days: [Int], danger: DangerLevel) -> RegionSummary {
+        var region = region(id)
+        region.AvalancheWarningList = days.map {
+            warning(id, date: date.addingTimeInterval(Double($0) * 86400), danger: danger).summary
+        }
+        return region
+    }
+
     static func json<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .formatted(Formatter.varsomDate)
@@ -156,22 +165,25 @@ final class StubNorwayClient: VarsomAPIProviding {
 @MainActor
 final class StubSwedenClient: LavinprognoserAPIProviding {
     var regions: Result<[RegionSummary], any Error> = .success([Fixtures.region(100001)])
+    var onLoadRegions: (() async throws -> [RegionSummary])?
     private(set) var requestedDaysBefore: Int?
     private(set) var requestedLanguages: [VarsomApiClient.Language] = []
     private(set) var regionRequests = 0
     func loadRegions(lang: VarsomApiClient.Language) async throws -> [RegionSummary] {
         regionRequests += 1
         requestedLanguages.append(lang)
+        if let onLoadRegions { return try await onLoadRegions() }
         return try regions.get()
     }
     private(set) var summaryRegionID: Int?
+    var summaries: (Int) -> [AvalancheWarningSimple] = { [Fixtures.warning($0).summary] }
     func loadWarnings(lang: VarsomApiClient.Language, regionId: Int, daysBefore: Int) async throws
         -> [AvalancheWarningSimple]
     {
         summaryRegionID = regionId
         requestedDaysBefore = daysBefore
         requestedLanguages.append(lang)
-        return [Fixtures.warning(regionId).summary]
+        return summaries(regionId)
     }
     var detailed: (Int) async throws -> [AvalancheWarningDetailed] = { [Fixtures.warning($0)] }
     func loadWarningsDetailed(lang: VarsomApiClient.Language, regionId: Int, daysBefore: Int) async throws
@@ -217,6 +229,16 @@ final class StubLocation: LocationProviding {
         if let onUpdateLocation { return try await onUpdateLocation() }
         return coordinate
     }
+}
+
+/// Waits for work on the main actor to reach a state, for example while a download is held back.
+@MainActor
+func eventually(_ condition: () -> Bool) async -> Bool {
+    for _ in 0..<2000 {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(1))
+    }
+    return condition()
 }
 
 /// Deterministically suspend a request, including one that ignores cancellation.
