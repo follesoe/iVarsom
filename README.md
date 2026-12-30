@@ -184,6 +184,9 @@ Available lanes:
 # Prepare both release drafts, localized metadata and screenshots (no submission)
 ./scripts/prepare_release.sh 6.0
 
+# Replace the app preview movies in the iOS draft (no submission)
+./scripts/previews_upload.sh 6.1
+
 # Upload iOS metadata
 fastlane ios upload_metadata
 

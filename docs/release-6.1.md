@@ -1,9 +1,9 @@
 # v6.1 store package
 
-Prepared on 30 November 2026 from `codex/iceland-support` (application code at
-`2befd7d`). The release copy covers Iceland's five forecast regions, Icelandic
-interface support, country preferences and unavailable-forecast widget messages.
-The Iceland work and this package were merged to `main` on 29 December 2026.
+The copy was prepared on 30 November 2026 from `codex/iceland-support` (application code at
+`2befd7d`), and merged to `main` on 29 December 2026. It covers Iceland's five forecast
+regions, Icelandic interface support, country preferences and unavailable-forecast widget
+messages. The pictures and movies are from 30 December 2026 and show the new look.
 
 ## Copy and locales
 
@@ -17,30 +17,20 @@ folders. Do not add an `is` folder to the store metadata or screenshots paths.
 
 ## Screenshots
 
-New images show real data retrieved from Veðurstofa Íslands on 30 November 2026:
-the five Iceland regions and the northern Westfjords forecast, including its
-avalanche problem. Forecast text is English in the three store locales; the
-separate Icelandic samples use the provider's Icelandic text. No forecast data
-was fabricated or rewritten for the captures.
-
-For each store locale, the package adds three iPhone screens (regions, forecast,
-country settings), two iPad screens (map, forecast) and two Mac screens (map,
-forecast). The first two images in each set introduce Iceland. Existing Norway,
-Sweden, widget, dark-mode and Duo examples are retained where space permits.
+The whole set was retaken on 30 December 2026 with the new look, following the
+[screenshot plan](screenshot-plan.md). Norway and Sweden show the real forecasts for
+19 March 2026, and Iceland the ones from 29 December 2026. The Lock Screen pictures show the
+forecasts of the day they were taken. No forecast was invented, re-dated or rewritten.
 
 | Store locale | iPhone 6.7-inch | iPad 13-inch | iPhone Duo | Mac |
 | --- | ---: | ---: | ---: | ---: |
-| en-US | 10 | 10 | 6 | 10 |
-| no | 10 | 10 | 6 | 8 |
-| sv | 10 | 10 | 5 | 8 |
+| en-US | 10 | 7 | 7 | 6 |
+| no | 10 | 7 | 7 | 6 |
+| sv | 10 | 7 | 7 | 6 |
 
-Native captures used iPhone 18 Pro Max (1320×2868), iPad Pro 13-inch M5
-(2752×2064 landscape), and Mac Catalyst (2560×1600). The Mac script removes only
-the system title bar; application content and map attribution are retained.
-Images are RGB PNGs without alpha. Older screenshots were normalized to RGB,
-flattening transparent window corners against white without scaling. Redundant
-iPhone dark screens and one English Mac forecast were replaced to stay within
-ten images per device and locale. Previous assets remain recoverable from Git.
+Sizes are 1320×2868 for iPhone, 2752×2064 for iPad, 2853×2007, 2007×2853 and 1398×2034 for
+iPhone Duo, and 2560×1600 for the Mac. Images are RGB PNGs without alpha. The earlier set
+of 103 pictures is in Git.
 
 ## Commands
 
@@ -68,10 +58,33 @@ The preparation lane replaces the draft screenshot sets with this curated packag
 uploads metadata, and leaves submission and automatic release disabled. It does
 not upload a binary. Re-running it is intended to synchronize the draft assets.
 
+## App previews
+
+One movie for iPhone and one for iPad per store locale, in `fastlane/app_previews_ios/<locale>`.
+They have their own command, since Apple has to process every movie before it is done:
+
+```sh
+scripts/previews_upload.sh 6.1
+```
+
+It replaces the app previews in the open iOS draft, and changes nothing else. It stops if there
+is no open draft for that version, does nothing if the draft already has the same movies, and
+compares the draft with the local files afterwards.
+
+Then it waits for up to 30 minutes until Apple has processed every movie, and stops if Apple
+rejects one. If the time runs out, run it again later: it won't upload the same movies twice.
+
+`fastlane ios validate_release` checks the movies too: device type in the file name, size,
+15 to 30 seconds, at most 30 frames per second, H.264 or ProRes, stereo sound (it can be silent)
+and at most three per device and locale. It needs `ffprobe` (`brew install ffmpeg`).
+
+The upload does not use fastlane's `deliver`. Version 2.241.1 sets the poster before Apple has
+processed the movie, which always fails with "Asset Not in Complete state". Apple's default
+poster is the picture at 5 seconds, so there is nothing to set. There is no size for iPhone Duo
+movies in this version, and the command leaves the Mac draft alone.
+
 ## Remaining release work
 
-- Retake the screenshots after the planned UX round, following the
-  [screenshot plan](screenshot-plan.md).
 - Produce distribution builds through Xcode Cloud. The app, Watch app and both
   widget extensions now have marketing version 6.1; Xcode Cloud assigns build numbers.
 - Verify the distribution builds on TestFlight, including Iceland regions,
@@ -82,13 +95,12 @@ The release scripts do not commit changes or submit the app.
 
 ## Upload verification
 
-`scripts/prepare_release.sh 6.1` completed successfully for both platforms on
-30 November 2026, including fastlane precheck. A read-only Spaceship check then
-confirmed that both versions are `PREPARE_FOR_SUBMISSION`, with no build attached.
-Descriptions, release notes, keywords, promotional text and subtitles match the
-local files. All 103 uploaded screenshots are `COMPLETE`; their display classes,
-locale counts, order and MD5 checksums match this package.
+The descriptions, release notes, keywords, promotional text and subtitles were uploaded with
+`scripts/prepare_release.sh 6.1`. On 30 December 2026 the pictures in both drafts were
+replaced, and the app previews were added to the iOS draft. A read-only check afterwards
+compared the drafts with the files in `fastlane/`:
 
-Local Ruby and shell syntax checks, `fastlane ios validate_release` and
-`git diff --check` passed. The new screenshots were visually reviewed. No application logic was changed as part of preparing these assets; the follow-up
-version bump changes only marketing version settings.
+- Both drafts are version 6.1 and `PREPARE_FOR_SUBMISSION`, with manual release and no build.
+- All 90 pictures are `COMPLETE`, with the same MD5 checksums, order and counts per device.
+- All six app previews have the same MD5 checksums, with the poster at 5 seconds.
+- Descriptions, release notes, keywords and promotional text match in every language.

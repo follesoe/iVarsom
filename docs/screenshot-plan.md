@@ -4,7 +4,8 @@ A reusable way to retake every store screenshot with one consistent, interesting
 forecast day. Written 29 December 2026 for [#19](https://github.com/follesoe/iVarsom/issues/19).
 
 **Status:** the new look for 6.1 is in place, and [one command](#one-command) takes the app's
-own screens on iPhone and iPad. Widgets, iPhone Duo and the Mac are still done by hand.
+own screens on iPhone and iPad. Widgets, iPhone Duo, the Mac and the app preview are still
+done by hand; see [By hand](#by-hand). The whole set was retaken on 30 December 2026.
 
 ## The rule
 
@@ -78,7 +79,7 @@ day for the whole set. That is the only way to get one shared date everywhere.
    English in every language, and changing the simulator's language does not help.
 8. **English forecasts can contain other languages.** The assessment and snowpack notes from
    Norway are in Norwegian. On 19 March, the English forecast for Kebnekaisefjällen has a
-   Swedish sentence. The English iPad set therefore uses Abisko/Riksgränsfjällen.
+   Swedish sentence. The English forecast pictures therefore use Abisko/Riksgränsfjällen.
 9. **An iPad starts in portrait**, and `simctl` can't turn it. The first turn right after a
    start is ignored. Choose Full Screen Apps in Settings › Multitasking & Gestures, or the
    status bar has the app's name in the simulator's language.
@@ -138,6 +139,31 @@ These steps stay manual:
 - Folding and rotating iPhone Duo, and rotating iPad. The script can check the image size
   and stop if it is wrong.
 
+## By hand
+
+- **Favorites.** A star tapped in the app stays in the simulator's iCloud store and overrides
+  the favorites the script sets.
+- **Home Screen widgets.** They follow the simulator's language and read the preview date from
+  the app group. Set the status bar to 17:05, since they say "Downloaded 17:00". Remove the
+  Calendar icon, which shows the real date.
+- **Lock Screen widgets.** Clear the status bar time and the preview date, and use today's
+  forecasts: the clock there can't be moved.
+- **iPhone Duo.** Answer the widget's location question first. Use Partially Open for the map
+  with a forecast, and Open with the sidebar hidden for two columns.
+- **Mac.** Use a copy of the project with another bundle ID, so that the installed app, its
+  widget and its favorites stay untouched. The window is 1280 × 826 points on a Retina screen;
+  cut off the title bar (`2560x1600+0+52`) and convert to sRGB. The desktop widgets were left
+  out in 6.1, since they need the person's own desktop.
+- **App preview.** 886 × 1920 for iPhone and 1600 × 1200 for iPad, 30 frames per second, 15 to 30
+  seconds, H.264, with a silent stereo track. The picture at 5 seconds becomes the poster, so show
+  the danger level there. Clips from `simctl` have uneven frame times: convert them to 30 frames per
+  second before cutting. Captions need about 62 px to be readable in the store, and stay for the
+  whole scene. Show only Norway when changing the map's day, since the Swedish overview has
+  one day.
+- **iPad preview.** Record in landscape. The first turn after the simulator starts is ignored, so
+  turn it twice. Slow scrolls stutter in the recording: show the forecast page standing still. In
+  Swedish, tap Kebnekaisefjällen and then Abisko on the map in place of changing the day.
+
 ## Every time
 
 1. Build Debug from the version being released.
@@ -146,9 +172,13 @@ These steps stay manual:
 3. Run the command and review the contact sheet: language, date, levels, map tiles,
    cropped text, prompts.
 4. Compare the danger levels in the images with varsom.no, lavinprognoser.se and vedur.is.
-5. Move the approved images to `fastlane/`, then run `fastlane ios validate_release`.
+5. Move the approved images and movies to `fastlane/`, then run `fastlane ios validate_release`.
+   Movies go in `fastlane/app_previews_ios/<locale>/`, with Apple's device type in the name:
+   `01_iphone_67_preview.mp4` and `01_ipad_pro_3gen_129_preview.mp4`.
 6. Clear the status bar, preview date and scene values on the simulators.
 7. Upload with `scripts/prepare_release.sh`. It replaces all screenshots in both drafts.
+8. Upload the movies with `scripts/previews_upload.sh <version>`. See
+   [App previews](release-6.1.md#app-previews).
 
 ## Saved so far
 

@@ -12,13 +12,15 @@ METADATA_IOS = File.join(FASTLANE_DIR, "metadata_ios")
 METADATA_OSX = File.join(FASTLANE_DIR, "metadata_osx")
 SCREENSHOTS_IOS = File.join(FASTLANE_DIR, "screenshots_ios")
 SCREENSHOTS_OSX = File.join(FASTLANE_DIR, "screenshots_osx")
+APP_PREVIEWS_IOS = File.join(FASTLANE_DIR, "app_previews_ios")
 require_relative "lib/release_assets"
 
 platform :ios do
-  desc "Validate local store copy, screenshot dimensions, PNG format and per-device counts"
+  desc "Validate local store copy, screenshots and app previews: format, size and per-device counts"
   lane :validate_release do
     ReleaseAssets.validate!(platform: "ios", metadata: METADATA_IOS, screenshots: SCREENSHOTS_IOS)
     ReleaseAssets.validate!(platform: "osx", metadata: METADATA_OSX, screenshots: SCREENSHOTS_OSX)
+    ReleaseAssets.validate_previews!(metadata: METADATA_IOS, previews: APP_PREVIEWS_IOS)
   end
 
   desc "Prepare iOS and macOS release drafts, metadata and screenshots (version:6.1)"
@@ -157,6 +159,25 @@ platform :ios do
   lane :upload_screenshots_all do
     upload_screenshots
     upload_screenshots_mac
+  end
+
+  desc "Replace the app previews in an open iOS draft, and nothing else (version:6.1)"
+  lane :upload_previews do |options|
+    version = options[:version].to_s
+    UI.user_error!("Specify a release version, for example version:6.1") unless version.match?(/\A\d+\.\d+(?:\.\d+)?\z/)
+    UI.user_error!("No app previews in #{APP_PREVIEWS_IOS}") unless Dir.exist?(APP_PREVIEWS_IOS)
+    ReleaseAssets.validate_previews!(metadata: METADATA_IOS, previews: APP_PREVIEWS_IOS)
+
+    draft = ReleaseAssets.draft!(platform: "ios", version: version)
+    if ReleaseAssets.previews_match?(draft: draft, previews: APP_PREVIEWS_IOS)
+      UI.success("The draft already has these app previews")
+    else
+      ReleaseAssets.upload_previews!(draft: draft, previews: APP_PREVIEWS_IOS)
+      unless ReleaseAssets.previews_match?(draft: draft, previews: APP_PREVIEWS_IOS)
+        UI.user_error!("The draft's app previews differ from the local files. Check them in App Store Connect")
+      end
+    end
+    ReleaseAssets.wait_for_previews!(draft: draft)
   end
 
   desc "Submit the current build for review"

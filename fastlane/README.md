@@ -21,7 +21,7 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios validate_release
 ```
 
-Validate local store copy, screenshot dimensions, PNG format and per-device counts
+Validate local store copy, screenshots and app previews: format, size and per-device counts
 
 ### ios prepare_release
 
@@ -110,6 +110,14 @@ Upload screenshots to macOS App Store Connect
 ```
 
 Upload screenshots to both iOS and macOS App Store Connect
+
+### ios upload_previews
+
+```sh
+[bundle exec] fastlane ios upload_previews
+```
+
+Replace the app previews in an open iOS draft, and nothing else (version:6.1)
 
 ### ios submit_for_review
 

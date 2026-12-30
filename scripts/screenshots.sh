@@ -134,10 +134,11 @@ for LOCALE in $LOCALES; do
     *) fail "No scenes for $LOCALE" ;;
   esac
   FORECAST=$MAIN
-  if [[ "$KIND $LOCALE" == "ipad en-US" ]]; then
-    # The iPad has room for the assessment, which Norway only writes in Norwegian. On
-    # 19 March, Kebnekaisefjällen (100008) has a Swedish sentence in its English forecast.
-    FORECAST=100002; FAVORITES="-int 3017 -int 100002"
+  if [[ "$LOCALE" == en-US ]]; then
+    # The page shows the assessment, which Norway only writes in Norwegian. On 19 March,
+    # Kebnekaisefjällen (100008) has a Swedish sentence in its English forecast.
+    FORECAST=100002
+    [[ "$KIND" == iphone ]] || FAVORITES="-int 3017 -int 100002"
   fi
   if [[ "$COUNTRY" == iceland ]]; then MAIN=200002; FAVORITES="-int 200002 -int 200001"; POSITION=65.68,-18.10; fi
   xcrun simctl location "$DEVICE" set "$POSITION"
