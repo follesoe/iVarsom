@@ -72,6 +72,7 @@ The app uses focused observable presentation models with protocols at service bo
 - Widgets and Siri use ForecastService with provider-driven refresh deadlines and language-specific shared snapshots
 - The live app repository exports successful detailed downloads to the app-group snapshot cache
 - Older requests cannot overwrite newer cached data for the same region
+- Saved files carry the language they were requested in. Those in another language are not shown while loading, only when the download fails
 - LavinprognoserResponse and LavinprognoserMapper separate wire data and pure conversion from HTTP
 
 **Split Swedish regions** (`Models/AvalancheWarningSimple.swift`, `Models/RegionGeoData.swift`):

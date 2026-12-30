@@ -82,11 +82,13 @@ struct WarningRequest: Sendable {
 /// The app, widgets and intents share provider routing while choosing their own
 /// cache policy. Presentation models never need to know which country owns an ID.
 protocol WarningRepositoryProviding: Sendable {
-    /// The regions saved from earlier downloads, to show while new ones load.
+    /// The regions saved from earlier downloads, to show while new ones load. Leaves
+    /// out those in another language than the current one.
     func savedRegions() async -> RegionCatalog
     /// One country's regions: downloaded, or the saved ones if that fails.
     func loadRegions(country: Country) async throws -> CountryRegions
-    /// A region's saved forecasts, to show while new ones load.
+    /// A region's saved forecasts, to show while new ones load, unless they are in
+    /// another language than the current one.
     func savedWarnings(regionID: Int) async -> LoadedWarnings?
     func loadWarnings(_ request: WarningRequest, cachePolicy: WarningCachePolicy) async throws -> LoadedWarnings
     func loadSummaries(_ request: WarningRequest) async throws -> [AvalancheWarningSimple]
@@ -162,13 +164,15 @@ actor WarningRepository: WarningRepositoryProviding {
     func savedRegions() async -> RegionCatalog {
         var catalog = RegionCatalog()
         for country in Country.allCases {
-            catalog.countries[country] = await savedRegions(country: country)
+            catalog.countries[country] = await savedRegions(country: country, inAnyLanguage: false)
         }
         return catalog
     }
 
-    private func savedRegions(country: Country) async -> CountryRegions? {
-        guard let saved = await cache?.loadRegions(country: country) else { return nil }
+    /// After a failed download, forecasts in the previous language are better than none.
+    private func savedRegions(country: Country, inAnyLanguage: Bool = true) async -> CountryRegions? {
+        guard let saved = await cache?.loadRegions(country: country),
+              inAnyLanguage || isInCurrentLanguage(saved, country: country) else { return nil }
         return CountryRegions(regions: saved.data, source: .cache, downloadedAt: saved.cachedAt, isFresh: false)
             .withoutExpiredDays(at: now())
     }
@@ -177,20 +181,25 @@ actor WarningRepository: WarningRepositoryProviding {
         try Task.checkCancellation()
         let requestID = UUID()
         regionRequests[country] = requestID
+        let requestLanguage = language()
         do {
             let loaded: CountryRegions
             switch country {
             case .norway:
-                let regions = try await norway.loadRegions(lang: language()).filter { $0.TypeName == "A" }
+                let regions = try await norway.loadRegions(lang: requestLanguage).filter { $0.TypeName == "A" }
                 loaded = CountryRegions(regions: regions, downloadedAt: now())
             case .sweden:
-                loaded = CountryRegions(regions: try await sweden.loadRegions(lang: language()), downloadedAt: now())
+                loaded = CountryRegions(
+                    regions: try await sweden.loadRegions(lang: requestLanguage), downloadedAt: now())
             case .iceland:
-                loaded = await restoringFailedRegions(in: try await iceland.loadRegions(lang: language()))
+                loaded = await restoringFailedRegions(in: try await iceland.loadRegions(lang: requestLanguage))
             }
             try Task.checkCancellation()
             if regionRequests[country] == requestID {
-                await cache?.saveRegions(loaded.regions, country: country, downloadedAt: loaded.downloadedAt)
+                await cache?.saveRegions(
+                    loaded.regions, country: country,
+                    language: SharedForecastStore.languageKey(country: country, language: requestLanguage),
+                    downloadedAt: loaded.downloadedAt)
             }
             return loaded
         } catch {
@@ -224,7 +233,18 @@ actor WarningRepository: WarningRepositoryProviding {
     }
 
     func savedWarnings(regionID: Int) async -> LoadedWarnings? {
-        guard let saved = await cache?.loadWarningsDetailed(regionId: regionID), !saved.data.isEmpty else { return nil }
+        await savedWarnings(regionID: regionID, inAnyLanguage: false)
+    }
+
+    private func isInCurrentLanguage<T>(_ saved: CacheEntry<T>, country: Country) -> Bool {
+        saved.language == nil
+            || saved.language == SharedForecastStore.languageKey(country: country, language: language())
+    }
+
+    private func savedWarnings(regionID: Int, inAnyLanguage: Bool) async -> LoadedWarnings? {
+        guard let saved = await cache?.loadWarningsDetailed(regionId: regionID), !saved.data.isEmpty,
+              inAnyLanguage || isInCurrentLanguage(saved, country: Country.from(regionId: regionID))
+        else { return nil }
         return LoadedWarnings(
             warnings: saved.data.sorted { $0.ValidFrom < $1.ValidFrom }, source: .cache, downloadedAt: saved.cachedAt)
     }
@@ -237,6 +257,7 @@ actor WarningRepository: WarningRepositoryProviding {
         warningRequests[request.regionID] = requestID
         let started = now()
         let requestLanguage = language()
+        let languageKey = SharedForecastStore.languageKey(regionID: request.regionID, language: requestLanguage)
         do {
             let warnings: [AvalancheWarningDetailed]
             switch Country.from(regionId: request.regionID) {
@@ -253,19 +274,20 @@ actor WarningRepository: WarningRepositoryProviding {
             }
             try Task.checkCancellation()
             if cachePolicy == .fallback, warningRequests[request.regionID] == requestID {
-                await cache?.saveWarningsDetailed(warnings, regionId: request.regionID)
+                await cache?.saveWarningsDetailed(warnings, regionId: request.regionID, language: languageKey)
             }
             if warningRequests[request.regionID] == requestID {
                 await sharedForecasts?.save(ForecastSnapshot(
-                    regionID: request.regionID,
-                    language: SharedForecastStore.languageKey(regionID: request.regionID, language: requestLanguage),
+                    regionID: request.regionID, language: languageKey,
                     requestStartedAt: started, downloadedAt: now(), warnings: warnings.map(\.summary)))
             }
             return LoadedWarnings(
                 warnings: warnings.sorted { $0.ValidFrom < $1.ValidFrom }, source: .network, downloadedAt: now())
         } catch {
             try error.rethrowCancellation()
-            if cachePolicy == .fallback, let saved = await savedWarnings(regionID: request.regionID) {
+            if cachePolicy == .fallback,
+               let saved = await savedWarnings(regionID: request.regionID, inAnyLanguage: true)
+            {
                 try Task.checkCancellation()
                 return saved
             }

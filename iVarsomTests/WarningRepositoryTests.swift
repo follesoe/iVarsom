@@ -71,6 +71,41 @@ struct WarningRepositoryTests {
         #expect(await cache.loadWarningsDetailed(regionId: 3003)?.data.first?.DangerLevel == .level4)
     }
 
+    @Test("After a language change, saved forecasts wait for a failed download")
+    func savedForecastsInAnotherLanguage() async throws {
+        let cache = CacheService(directory: directory.url)
+        func repository(_ language: VarsomApiClient.Language) -> WarningRepository {
+            WarningRepository(
+                norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: cache, language: { language },
+                now: { Fixtures.date })
+        }
+        _ = try await repository(.norwegian).loadRegions()
+        _ = try await repository(.norwegian).loadWarnings(query)
+        #expect(await repository(.norwegian).savedWarnings(regionID: 3003) != nil)
+        #expect(await repository(.norwegian).savedRegions().countries[.norway] != nil)
+
+        let english = repository(.english)
+        #expect(await english.savedWarnings(regionID: 3003) == nil)
+        let saved = await english.savedRegions().countries
+        #expect(saved[.norway] == nil && saved[.sweden] == nil)
+        #expect(saved[.iceland] != nil, "Iceland is in English for both languages")
+
+        norway.detailed = { _ in throw TestFailure.offline }
+        #expect(try await english.loadWarnings(query).source == .cache)
+    }
+
+    @Test("Forecasts saved before 6.1 have no language and still show")
+    func savedForecastsWithoutLanguage() async throws {
+        try FileManager.default.createDirectory(at: directory.url, withIntermediateDirectories: true)
+        let cache = CacheService(directory: directory.url)
+        await cache.saveWarningsDetailed([Fixtures.warning()], regionId: 3003)
+        let file = directory.url.appendingPathComponent("warnings_3003.json")
+        #expect(try !String(contentsOf: file, encoding: .utf8).contains("\"language\""))
+        let repository = WarningRepository(
+            norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: cache, language: { .english })
+        #expect(await repository.savedWarnings(regionID: 3003) != nil)
+    }
+
     @Test(arguments: [3003, 100001]) func summaryRequestsRouteToCorrectProvider(regionID: Int) async throws {
         let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: nil)
         let request = WarningRequest(regionID: regionID, date: Fixtures.date, daysBefore: 0, daysAfter: 0)

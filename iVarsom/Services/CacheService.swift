@@ -2,6 +2,9 @@ import Foundation
 
 struct CacheEntry<T: Codable>: Codable {
     let cachedAt: Date
+    /// The language the forecasts were requested in, as `SharedForecastStore.languageKey`.
+    /// `nil` in files from before 6.1.
+    let language: String?
     let data: T
 }
 
@@ -23,13 +26,13 @@ protocol CacheServiceProtocol: Sendable {
 
     /// Save region summaries to disk for the given country. `downloadedAt` is
     /// earlier than now when some of them were saved before.
-    func saveRegions(_ regions: [RegionSummary], country: Country, downloadedAt: Date?) async
+    func saveRegions(_ regions: [RegionSummary], country: Country, language: String?, downloadedAt: Date?) async
 
     /// Load cached detailed warnings for a region, or `nil` if no cache exists.
     func loadWarningsDetailed(regionId: Int) async -> CacheEntry<[AvalancheWarningDetailed]>?
 
     /// Save detailed warnings to disk for the given region.
-    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int) async
+    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int, language: String?) async
 
     /// Returns `true` if the region cache for the given country is less than 4 hours old.
     func isFresh(country: Country) async -> Bool
@@ -70,16 +73,18 @@ actor CacheService: CacheServiceProtocol {
         return load(from: regionsFileName(country: country))
     }
 
-    func saveRegions(_ regions: [RegionSummary], country: Country, downloadedAt: Date? = nil) {
-        save(regions, to: regionsFileName(country: country), cachedAt: downloadedAt)
+    func saveRegions(
+        _ regions: [RegionSummary], country: Country, language: String? = nil, downloadedAt: Date? = nil
+    ) {
+        save(regions, to: regionsFileName(country: country), language: language, cachedAt: downloadedAt)
     }
 
     func loadWarningsDetailed(regionId: Int) -> CacheEntry<[AvalancheWarningDetailed]>? {
         return load(from: warningsFileName(regionId: regionId))
     }
 
-    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int) {
-        save(warnings, to: warningsFileName(regionId: regionId))
+    func saveWarningsDetailed(_ warnings: [AvalancheWarningDetailed], regionId: Int, language: String? = nil) {
+        save(warnings, to: warningsFileName(regionId: regionId), language: language)
     }
 
     func isFresh(country: Country) -> Bool {
@@ -116,9 +121,9 @@ actor CacheService: CacheServiceProtocol {
         try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
     }
 
-    private func save<T: Codable>(_ data: T, to fileName: String, cachedAt: Date? = nil) {
+    private func save<T: Codable>(_ data: T, to fileName: String, language: String?, cachedAt: Date? = nil) {
         ensureDirectoryExists()
-        let entry = CacheEntry(cachedAt: cachedAt ?? now(), data: data)
+        let entry = CacheEntry(cachedAt: cachedAt ?? now(), language: language, data: data)
         guard let jsonData = try? encoder.encode(entry) else { return }
         try? jsonData.write(to: fileURL(for: fileName), options: .atomic)
     }
