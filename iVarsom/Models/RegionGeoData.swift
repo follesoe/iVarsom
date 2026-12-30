@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import MapKit
+import SwiftUI
 
 /// Where a person is in the forecast areas.
 struct ForecastLocation: Sendable, Hashable {
@@ -177,6 +178,9 @@ struct RegionGeoData: Sendable {
             latitude: origin.latitude + latitude / (3 * area), longitude: origin.longitude + longitude / (3 * area))
     }
 
+    /// Read once for the app, whose maps and location all need it.
+    static let shared = load()
+
     static func load() -> RegionGeoData? {
         guard let url = Bundle.main.url(forResource: "regions", withExtension: "geojson"),
               let data = try? Data(contentsOf: url),
@@ -237,11 +241,15 @@ struct ForecastMapArea: Identifiable {
     let region: RegionSummary
     let warning: AvalancheWarningSimple?
     let polygons: [[CLLocationCoordinate2D]]
+    var daysFromNow = 0
 
     var id: Int { part?.id ?? region.id }
     var part: ForecastPart? { warning?.Part }
     var dangerLevel: DangerLevel { warning?.DangerLevel ?? .unknown }
-    var trend: DangerTrend? { region.forecast(inPart: part?.id).dangerTrend }
+    /// Without a level, gray rather than that level's pale blue, which looks like water.
+    var mapColor: Color { dangerLevel == .unknown ? .gray : dangerLevel.color }
+    /// From today to tomorrow, so only for today.
+    var trend: DangerTrend? { daysFromNow == 0 ? region.forecast(inPart: part?.id).dangerTrend : nil }
     var name: String { part.map { "\(region.Name), \($0.shortName)" } ?? region.Name }
     /// Two parts are close together, so their labels need more room between them.
     var labelCoordinate: CLLocationCoordinate2D {
@@ -250,14 +258,21 @@ struct ForecastMapArea: Identifiable {
 }
 
 extension RegionGeoData {
-    /// The areas to draw for a region with its current forecast. A split region is
-    /// drawn as a whole, with its highest level, unless every part has a border.
-    func mapAreas(for region: RegionSummary, at date: Date) -> [ForecastMapArea] {
-        guard let whole = wholeArea(of: region, at: date) else { return [] }
+    /// The areas to draw for a region on a day. A split region is drawn as a whole,
+    /// with its highest level, unless every part has a border.
+    func mapAreas(for region: RegionSummary, at date: Date, daysFromNow: Int = 0) -> [ForecastMapArea] {
+        let warning = ForecastSelection.warning(in: region.AvalancheWarningList, daysFromNow: daysFromNow, at: date)
+        return mapAreas(for: region, warning: warning, daysFromNow: daysFromNow)
+    }
+
+    func mapAreas(
+        for region: RegionSummary, warning: AvalancheWarningSimple?, daysFromNow: Int = 0
+    ) -> [ForecastMapArea] {
+        guard let whole = wholeArea(of: region, warning: warning, daysFromNow: daysFromNow) else { return [] }
         let warnings = whole.warning?.Parts ?? []
         let areas = warnings.compactMap { part in
             parts[region.id]?.first { $0.id == part.Part?.id }.map {
-                ForecastMapArea(region: region, warning: part, polygons: $0.polygons)
+                ForecastMapArea(region: region, warning: part, polygons: $0.polygons, daysFromNow: daysFromNow)
             }
         }
         return areas.isEmpty || areas.count < warnings.count ? [whole] : areas
@@ -265,18 +280,33 @@ extension RegionGeoData {
 
     /// The area at a position on the map. Inside a split region but outside its
     /// parts, that is the whole region.
-    func mapArea(at coordinate: CLLocationCoordinate2D, in regions: [RegionSummary], date: Date) -> ForecastMapArea? {
+    func mapArea(
+        at coordinate: CLLocationCoordinate2D, in regions: [RegionSummary], date: Date, daysFromNow: Int = 0
+    ) -> ForecastMapArea? {
         guard let feature = containingRegion(at: coordinate),
               let region = regions.first(where: { $0.id == feature.id }) else { return nil }
-        return mapAreas(for: region, at: date).first { area in
+        return mapAreas(for: region, at: date, daysFromNow: daysFromNow).first { area in
             area.polygons.contains { Self.pointInPolygon(point: coordinate, polygon: $0) }
-        } ?? wholeArea(of: region, at: date)
+        } ?? wholeArea(of: region, at: date, daysFromNow: daysFromNow)
     }
 
-    private func wholeArea(of region: RegionSummary, at date: Date) -> ForecastMapArea? {
+    /// The area that was chosen: one part on a day the region is split, otherwise
+    /// all of it.
+    func mapArea(for region: RegionSummary, partID: Int?, at date: Date, daysFromNow: Int = 0) -> ForecastMapArea? {
+        mapAreas(for: region, at: date, daysFromNow: daysFromNow).first { partID != nil && $0.part?.id == partID }
+            ?? wholeArea(of: region, at: date, daysFromNow: daysFromNow)
+    }
+
+    private func wholeArea(of region: RegionSummary, at date: Date, daysFromNow: Int) -> ForecastMapArea? {
+        let warning = ForecastSelection.warning(in: region.AvalancheWarningList, daysFromNow: daysFromNow, at: date)
+        return wholeArea(of: region, warning: warning, daysFromNow: daysFromNow)
+    }
+
+    private func wholeArea(
+        of region: RegionSummary, warning: AvalancheWarningSimple?, daysFromNow: Int
+    ) -> ForecastMapArea? {
         polygon(for: region.id).map {
-            let warning = ForecastSelection.warning(in: region.AvalancheWarningList, day: .today, at: date)
-            return ForecastMapArea(region: region, warning: warning, polygons: $0)
+            ForecastMapArea(region: region, warning: warning, polygons: $0, daysFromNow: daysFromNow)
         }
     }
 }

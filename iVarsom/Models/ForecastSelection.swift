@@ -46,6 +46,18 @@ enum ForecastSelection {
         return midSentence ? label : label.firstUppercased
     }
 
+    /// "Today, 19 March", or "Tuesday 17 March" for days further away.
+    static func dayTitle(_ date: Date, regionID: Int, now: Date) -> String {
+        let calendar = calendar(regionID: regionID)
+        let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                             to: calendar.startOfDay(for: date)).day!
+        guard (-1...1).contains(offset) else {
+            return dateText(date, regionID: regionID, style: .dateTime.weekday(.wide).day().month(.wide)).firstUppercased
+        }
+        let day = dateText(date, regionID: regionID, style: .dateTime.day().month(.wide))
+        return "\(dayLabel(date, regionID: regionID, now: now)), \(day)"
+    }
+
     /// Shared snapshots can contain the app's longer history. Each widget entry
     /// has its own six-day display window, including when it advances at midnight.
     static func widgetWarnings(in warnings: [AvalancheWarningSimple], at date: Date, regionID: Int) -> [AvalancheWarningSimple] {
@@ -73,6 +85,17 @@ enum ForecastSelection {
         warnings.filter { warning in
             warning.PublishTime <= now && calendar(regionID: warning.RegionId).isDate(warning.ValidFrom, inSameDayAs: day)
         }.max { $0.PublishTime < $1.PublishTime }
+    }
+
+    /// The forecast for a day counted from today. Today's is the one in effect now,
+    /// also when Sweden has already replaced it in the evening.
+    static func warning(in warnings: [AvalancheWarningSimple], daysFromNow: Int, at now: Date) -> AvalancheWarningSimple? {
+        guard daysFromNow != 0 else { return warning(in: warnings, day: .today, at: now) }
+        guard let calendar = warnings.first.map({ calendar(regionID: $0.RegionId) }),
+            let day = calendar.date(byAdding: .day, value: daysFromNow, to: now)
+        else { return nil }
+        return warnings.filter { calendar.isDate($0.ValidFrom, inSameDayAs: day) }
+            .max { $0.PublishTime < $1.PublishTime }
     }
 
     /// Schedule known transitions, including expiry, without relying on a

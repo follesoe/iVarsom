@@ -30,8 +30,8 @@ struct AvalancheWatchMapView: View {
                         ForEach(areas) { area in
                             ForEach(Array(area.polygons.enumerated()), id: \.offset) { _, polygon in
                                 MapPolygon(coordinates: polygon)
-                                    .foregroundStyle(area.dangerLevel.color.opacity(0.4))
-                                    .stroke(area.dangerLevel.color, lineWidth: 1.5)
+                                    .foregroundStyle(area.mapColor.opacity(0.4))
+                                    .stroke(area.mapColor, lineWidth: 1.5)
                             }
                             if showAnnotations {
                                 Annotation("", coordinate: area.labelCoordinate) {
@@ -73,7 +73,7 @@ struct AvalancheWatchMapView: View {
             }
         }
         .task {
-            geoData = RegionGeoData.load()
+            geoData = RegionGeoData.shared
             mapCamera.updateCountries(Set(regions.map { Country.from(regionId: $0.id) }))
             if let location = await locate() {
                 withAnimation {

@@ -12,6 +12,8 @@ protocol AvalancheWarningProtocol: Identifiable {
     var DangerLevel: DangerLevel { get }
     var MainText: String { get }
     var LangKey: Int { get }
+    var DangerIncreaseTime: Date? { get }
+    var DangerDecreaseTime: Date? { get }
     var Part: ForecastPart? { get }
 }
 
@@ -28,6 +30,20 @@ extension AvalancheWarningProtocol {
         let calendar = ForecastSelection.calendar(regionID: RegionId)
         let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: ValidTo))!
         return midnight.timeIntervalSince(ValidTo) == 1 ? midnight : ValidTo
+    }
+
+    /// Changes in the danger during the forecast day, in order.
+    var dangerChanges: [DangerChange] {
+        [(true, DangerIncreaseTime), (false, DangerDecreaseTime)].compactMap { isIncrease, time in
+            guard let time, time >= validityStart, time < validityEnd else { return nil }
+            return DangerChange(isIncrease: isIncrease, time: time, regionID: RegionId)
+        }.sorted { $0.time < $1.time }
+    }
+
+    /// The level and how it changes during the day, for VoiceOver.
+    var dangerAccessibilityLabel: String {
+        ([String(localized: "Danger level \(DangerLevel.description), \(DangerLevel.localizedName)")]
+            + dangerChanges.map(\.localizedDescription)).joined(separator: ". ")
     }
 
     func formattedForecastDate(_ style: Date.FormatStyle) -> String {

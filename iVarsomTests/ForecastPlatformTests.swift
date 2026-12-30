@@ -670,6 +670,63 @@ struct IntentPlatformTests {
         #expect(results.map(\.id) == ["100001", "1", "3003"])
     }
 
+    @Test("A new widget starts with the first favorite in the chosen countries", arguments: [
+        ([], [.norway, .sweden], 3022),
+        ([100001, 3017], [.norway, .sweden], 100001),
+        ([100001, 3017], [.norway], 3017),
+        ([1, 9999], [.norway], 3022),
+        ([3017], [.iceland], 200004),
+    ] as [([Int], Set<Country>, Int)])
+    func widgetDefault(favorites: [Int], countries: Set<Country>, expected: Int) {
+        #expect(RegionOption.widgetDefault(favorites: favorites, countries: countries).id == expected)
+    }
+
+    @Test("Only the widget assumes a region; Siri and Shortcuts have to ask")
+    func onlyWidgetsHaveDefaultRegion() async {
+        #expect(await RegionConfigOptionAppEntity.defaultQuery.defaultResult() == nil)
+        #expect(await RegionConfigOptionAppEntity.WidgetQuery().defaultResult()?.regionId == RegionOption.widgetDefault().id)
+    }
+
+    @Test("A widget without a stored region stays on Trollheimen, whatever the favorites are")
+    func widgetRegion() async throws {
+        let query = RegionConfigOptionAppEntity.WidgetQuery()
+        let configuration = SelectRegion()
+        #expect(configuration.regionID == RegionOption.defaultOption.id)
+
+        var assumed = RegionConfigOptionAppEntity(RegionOption(id: 3011, name: "Tromsø"))
+        assumed.isAssumed = true
+        configuration.region = assumed
+        #expect(configuration.regionID == RegionOption.defaultOption.id)
+        #expect(await query.defaultResult()?.isAssumed == true)
+
+        // The system stores a new widget's region, and looks it up by its identifier.
+        for id in [3011, RegionOption.currentPositionOption.id] {
+            configuration.region = try await query.entities(for: [String(id)]).first
+            #expect(configuration.regionID == id)
+        }
+    }
+
+    @Test("The widget gallery's example is a real region with a level, and says that it is an example")
+    func widgetExample() throws {
+        let now = ForecastFixtures.date(21, 12)
+        let entry = WarningEntry.example(now: now)
+        #expect(RegionOption.regions.contains { $0.id == entry.currentWarning.RegionId })
+        #expect(entry.currentWarning.DangerLevel != .unknown)
+        #expect(entry.currentWarning.MainText == String(localized: "This is an example. Choose a region to see its forecast."))
+        #expect(ForecastSelection.warning(in: entry.warnings, day: .today, at: now)?.RegId == entry.currentWarning.RegId)
+        #expect(entry.upcomingWarnings.count == 2)
+    }
+
+    @Test("A widget waiting for its forecast has no danger level, whose color would show, and names no region")
+    func widgetPlaceholder() {
+        let entry = WarningEntry.placeholder(now: ForecastFixtures.date(21, 12))
+        #expect(entry.currentWarning.DangerLevel == .unknown)
+        #expect(entry.warnings.isEmpty)
+        #expect(!entry.hasError)
+        #expect(!RegionOption.allOptions.contains { $0.id == entry.currentWarning.RegionId })
+        #expect(!RegionOption.allOptions.contains { entry.accessibilitySummary.contains($0.name) })
+    }
+
     @Test("Unknown danger is represented as missing data rather than danger level zero")
     func entityValues() {
         let warning = ForecastFixtures.warning(danger: .unknown)

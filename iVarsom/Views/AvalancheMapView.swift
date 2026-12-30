@@ -5,16 +5,31 @@ import SwiftUI
 struct AvalancheMapView: View {
     let regions: [RegionSummary]
     let searchTerm: String
-    var locate: () async -> Location2D?
-    var onAreaSelected: ((ForecastMapArea) -> Void)?
-    @State private var geoData: RegionGeoData?
+    /// The outlined region, and the part of it to show when it is split.
+    var selectedRegion: RegionSummary? = nil
+    var selectedPartID: Int? = nil
+    /// The selected region's full forecasts, once they are there.
+    var forecasts: [AvalancheWarningDetailed] = []
+    /// The selected region's forecast is open at the leading side of the map.
+    var isForecastBeside = false
+    /// Counted from today.
+    @Binding var day: Int
     @Binding var cameraPosition: MapCameraPosition
+    let forecastTransition: Namespace.ID
+    var locate: () async -> Location2D?
+    /// Called without an area for a tap outside the regions.
+    var onAreaSelected: (ForecastMapArea?) -> Void
+    var openForecast: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let geoData = RegionGeoData.shared
     @State private var showAnnotations = false
     @State private var zoomedIn = false
     private let annotationThreshold: Double = 16
     private let zoomedInThreshold: Double = 12
     @State private var showsPartRegions = false
     private let partRegionThreshold: Double = 3
+
+    static let forecastCardID = "forecastCard"
 
     static var overviewPosition: MapCameraPosition {
         // Fit the visible polygons on first presentation, including a country
@@ -30,12 +45,68 @@ struct AvalancheMapView: View {
             ))
     }
 
+    /// Today and the days after it that any region has a forecast for. Norway and
+    /// Iceland publish some days ahead, and Sweden one day at a time.
+    private var days: [Int] {
+        [0] + (1...2).filter { offset in
+            regions.contains {
+                ForecastSelection.warning(in: $0.AvalancheWarningList, daysFromNow: offset, at: .current) != nil
+            }
+        }
+    }
+
     var body: some View {
+        let days = days
+        let shownDay = days.contains(day) ? day : 0
+        let selected = selectedRegion.flatMap { region in
+            geoData?.mapArea(for: region, partID: selectedPartID, at: .current, daysFromNow: shownDay)
+        }
+        map(day: shownDay, selected: selected)
+            .safeAreaInset(edge: .bottom) {
+                GlassEffectContainer(spacing: 10) {
+                    VStack(spacing: 10) {
+                        if !isForecastBeside, let selected {
+                            MapForecastCard(
+                                area: selected, forecast: forecasts.forecast(for: selected),
+                                open: openForecast, dismiss: { onAreaSelected(nil) }
+                            )
+                            .matchedTransitionSource(id: Self.forecastCardID, in: forecastTransition)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        }
+                        if days.count > 1, let region = regions.first {
+                            // The day chosen earlier may not have forecasts any more.
+                            MapDayPicker(
+                                day: Binding(get: { shownDay }, set: { day = $0 }), days: days,
+                                regionID: region.id, now: .current)
+                        }
+                    }
+                }
+                .frame(maxWidth: isForecastBeside ? 340 : 440)
+                .frame(maxWidth: .infinity, alignment: isForecastBeside ? .trailing : .center)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .animation(.snappy, value: selected?.id)
+                .animation(.snappy, value: isForecastBeside)
+            }
+        .toolbar {
+            if #available(iOS 27, *) {
+                ToolbarItem(placement: .primaryAction) { locateButton }
+                    .visibilityPriority(.high)
+                ToolbarItem(placement: .primaryAction) { overviewButton }
+                    .visibilityPriority(.low)
+            } else {
+                ToolbarItem(placement: .primaryAction) { locateButton }
+                ToolbarItem(placement: .primaryAction) { overviewButton }
+            }
+        }
+    }
+
+    private func map(day: Int, selected: ForecastMapArea?) -> some View {
         MapReader { proxy in
             Map(position: $cameraPosition) {
-                if let geoData = geoData {
+                if let geoData {
                     ForEach(regions, id: \.Id) { region in
-                        let areas = geoData.mapAreas(for: region, at: .current)
+                        let areas = geoData.mapAreas(for: region, at: .current, daysFromNow: day)
                         let matches = matchesSearch(region)
                         let strokeOpacity = matches ? 1.0 : 0.2
                         // The parts of a split region don't always cover all of it.
@@ -49,16 +120,28 @@ struct AvalancheMapView: View {
                         ForEach(areas) { area in
                             ForEach(Array(area.polygons.enumerated()), id: \.offset) { _, polygon in
                                 MapPolygon(coordinates: polygon)
-                                    .foregroundStyle(area.dangerLevel.color.opacity(matches ? 0.4 : 0.1))
-                                    .stroke(area.dangerLevel.color.opacity(strokeOpacity), lineWidth: 1.5)
+                                    .foregroundStyle(area.mapColor.opacity(matches ? 0.4 : 0.1))
+                                    .stroke(area.mapColor.opacity(strokeOpacity), lineWidth: 1.5)
                             }
                             if matches && showAnnotations {
-                                Annotation("", coordinate: area.labelCoordinate) {
+                                let isSelected = area.id == selected?.id
+                                // MapKit draws southern labels over northern ones. Raised,
+                                // the chosen region's level stays clear of its neighbour's.
+                                Annotation("", coordinate: area.labelCoordinate, anchor: isSelected ? .bottom : .center) {
                                     RegionAnnotationLabel(
-                                        area: area, showsPartRegion: showsPartRegions, compact: !zoomedIn)
+                                        area: area, showsPartRegion: showsPartRegions, compact: !zoomedIn,
+                                        isSelected: isSelected, select: { onAreaSelected(area) })
                                 }
                             }
                         }
+                    }
+                }
+                // Drawn last, so that no neighbour covers the outline.
+                if let selected {
+                    ForEach(Array(selected.polygons.enumerated()), id: \.offset) { _, polygon in
+                        MapPolygon(coordinates: polygon)
+                            .foregroundStyle(selected.mapColor.opacity(0.35))
+                            .stroke(.primary, lineWidth: 3)
                     }
                 }
                 UserAnnotation()
@@ -91,29 +174,9 @@ struct AvalancheMapView: View {
                 MapPitchToggle()
             }
             .onTapGesture { screenPoint in
-                guard let geoData = geoData,
-                    let coordinate = proxy.convert(screenPoint, from: .local)
-                else {
-                    return
-                }
-                if let area = geoData.mapArea(at: coordinate, in: regions, date: .current) {
-                    onAreaSelected?(area)
-                }
+                guard let geoData, let coordinate = proxy.convert(screenPoint, from: .local) else { return }
+                onAreaSelected(geoData.mapArea(at: coordinate, in: regions, date: .current, daysFromNow: day))
             }
-        }
-        .toolbar {
-            if #available(iOS 27, *) {
-                ToolbarItem(placement: .primaryAction) { locateButton }
-                    .visibilityPriority(.high)
-                ToolbarItem(placement: .primaryAction) { overviewButton }
-                    .visibilityPriority(.low)
-            } else {
-                ToolbarItem(placement: .primaryAction) { locateButton }
-                ToolbarItem(placement: .primaryAction) { overviewButton }
-            }
-        }
-        .task {
-            geoData = RegionGeoData.load()
         }
     }
 
@@ -141,22 +204,6 @@ struct AvalancheMapView: View {
         }
     }
 
-    func zoomToRegion(_ region: RegionSummary) {
-        if let geoData = geoData,
-            let feature = geoData.features.first(where: { $0.id == region.Id })
-        {
-            let centroid = RegionGeoData.centroid(of: feature.polygons)
-            withAnimation {
-                cameraPosition = .region(
-                    MKCoordinateRegion(
-                        center: centroid,
-                        span: MKCoordinateSpan(latitudeDelta: 3, longitudeDelta: 3)
-                    )
-                )
-            }
-        }
-    }
-
     private func matchesSearch(_ region: RegionSummary) -> Bool {
         searchTerm.isEmpty || region.Name.localizedCaseInsensitiveContains(searchTerm)
     }
@@ -167,55 +214,61 @@ private struct RegionAnnotationLabel: View {
     /// Two parts are close together, so there is room for their region's name
     /// only when zoomed in.
     var showsPartRegion = false
-    var compact: Bool = false
-
-    private var iconSize: CGFloat { compact ? 16 : 30 }
-    private var font: Font { compact ? .system(size: 8, weight: .semibold) : .caption.weight(.semibold) }
-    private var trendFont: Font { compact ? .system(size: 8, weight: .heavy) : .system(size: 12, weight: .heavy) }
+    var compact = false
+    var isSelected = false
+    var select: () -> Void
 
     var body: some View {
-        VStack(spacing: compact ? 1 : 2) {
-            DangerIcon(dangerLevel: area.dangerLevel)
-                .frame(width: iconSize, height: iconSize)
-            VStack(spacing: 0) {
-                HStack(spacing: 2) {
-                    Text(area.part?.shortName ?? area.region.Name)
-                        .font(font)
-                        .accessibilityLabel(area.name)
-                        .speechLocale(for: area.region.Id)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    if let trend = area.trend {
-                        Image(systemName: trend.symbolName)
-                            .font(trendFont)
-                            .foregroundStyle(trend.color)
-                    }
+        VStack(spacing: 2) {
+            let size: CGFloat = compact ? 20 : 30
+            DangerBadge(dangerLevel: area.dangerLevel, width: size, height: size)
+                .overlay {
+                    RoundedRectangle(cornerRadius: size * 0.28).strokeBorder(.white, lineWidth: compact ? 1 : 1.5)
                 }
-                if showsPartRegion, area.part != nil {
-                    Text(area.region.Name)
-                        .font(.caption2)
-                        .accessibilityHidden(true)
-                }
-                // For a split region that is drawn as a whole.
-                if !compact, let parts = area.warning?.partsText {
-                    parts
-                        .font(.caption2)
-                        .accessibilityLabel(area.warning?.partsAccessibilityLabel ?? "")
-                        .speechLocale(for: area.region.Id)
+            if !compact { label }
+        }
+        // Follow the map's zoom rather than the text size, as map labels do.
+        .dynamicTypeSize(.large)
+        .fixedSize()
+        // In a small region the label reaches past the border.
+        .contentShape(.rect)
+        .onTapGesture(perform: select)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(area.name), \(levels)")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, select)
+        .speechLocale(for: area.region.id)
+    }
+
+    /// Every part's level for a split region that is drawn as a whole.
+    private var levels: String {
+        area.warning?.partsAccessibilityLabel
+            ?? String(localized: "Danger level \(area.dangerLevel.description), \(area.dangerLevel.localizedName)")
+    }
+
+    private var label: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 2) {
+                Text(area.part?.shortName ?? area.region.Name)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                if let trend = area.trend {
+                    Image(systemName: trend.symbolName)
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(trend.color)
                 }
             }
-            .padding(.horizontal, compact ? 2 : 4)
-            .padding(.vertical, 1)
-            .background(
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 3)
-                    .stroke(.white.opacity(0.7), lineWidth: 0.5)
-            )
+            if showsPartRegion, area.part != nil {
+                Text(area.region.Name)
+                    .font(.caption2)
+            }
+            // For a split region that is drawn as a whole.
+            if let parts = area.warning?.partsText {
+                parts.font(.caption2)
+            }
         }
-        .fixedSize()
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1)
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
     }
 }

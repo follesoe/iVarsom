@@ -17,6 +17,23 @@ struct VarsomApiClientTests {
         #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
     }
 
+    @Test("Avalanche problems are in the forecaster's order, as on varsom.no")
+    func problemsAreInTheForecastersOrder() async throws {
+        let warnings: [AvalancheWarningDetailed] = load("DetailedWarning.json")
+        var warning = Fixtures.warning()
+        let problem = try #require(warnings.first?.AvalancheProblems?.first)
+        warning.AvalancheProblems = [3, 1, 2].map { id in
+            var problem = problem
+            problem.AvalancheProblemId = id
+            return problem
+        }
+        let body = try Fixtures.varsomAPIJSON([warning])
+        let client = VarsomApiClient(transport: StubTransport { _ in body })
+        let loaded = try await client.loadWarningsDetailed(
+            lang: .norwegian, regionId: 3003, from: Fixtures.date, to: Fixtures.date)
+        #expect(loaded.first?.AvalancheProblems?.map(\.AvalancheProblemId) == [1, 2, 3])
+    }
+
     @Test func synthesizesUniqueIDsWithoutCollidingWithRealIDs() async throws {
         var first = Fixtures.warning(); first.RegId = 0
         var second = Fixtures.warning(); second.RegId = 0
@@ -27,6 +44,17 @@ struct VarsomApiClientTests {
         #expect(Set(warnings.map(\.RegId)).count == 3)
         #expect(warnings.last?.RegId == 3004)
         #expect(warnings.allSatisfy { $0.RegId > 0 })
+    }
+
+    @Test("Summaries are in the language that was requested, whatever the provider calls it", arguments: [
+        (VarsomApiClient.Language.english, "en"), (.icelandic, "en"), (.norwegian, "nb"),
+    ])
+    func summaryLanguage(language: VarsomApiClient.Language, expected: String) async throws {
+        let region = Fixtures.region(3003, days: [0], danger: .level2)
+        let body = try Fixtures.varsomAPIJSON([region])
+        let client = VarsomApiClient(transport: StubTransport { _ in body })
+        let regions = try await client.loadRegions(lang: language)
+        #expect(regions.first?.AvalancheWarningList.first?.textLanguageCode == expected)
     }
 
     @Test func emptyCoordinateResponseThrowsInsteadOfCrashing() async {

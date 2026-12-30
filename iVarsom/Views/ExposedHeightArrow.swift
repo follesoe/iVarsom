@@ -29,17 +29,34 @@ struct ExposedHeightArrow: View {
         }
     }
 
-    var body: some View {
-        let heightText = exposedHeight1 == exposedHeight2 ?
-            String(exposedHeight1) :
-            "\(String(exposedHeight1))-\(String(exposedHeight2))"
+    /// The height, or the two ends of a range.
+    var heightLines: [String] {
+        let highest = max(exposedHeight1, exposedHeight2), lowest = min(exposedHeight1, exposedHeight2)
+        let height = Measurement(value: Double(highest), unit: UnitLength.meters).formatted(
+            .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.grouping(.never)))
+        return highest == lowest ? [height] : ["\(lowest)–", height]
+    }
 
+    /// A range takes two lines when one doesn't fit. A number never breaks, since
+    /// "1000 m" split in two reads as 100.
+    private var height: some View {
+        #if os(watchOS)
+            VStack(spacing: 0) { ForEach(heightLines, id: \.self) { Text($0).fixedSize() } }
+        #else
+            ViewThatFits(in: .horizontal) {
+                Text(heightLines.joined()).fixedSize()
+                VStack(spacing: 0) { ForEach(heightLines, id: \.self) { Text($0).fixedSize() } }
+            }
+        #endif
+    }
+
+    var body: some View {
         VStack {
             if let above = arrows.above {
                 arrow(above)
             }
 
-            Text(heightText)
+            height
                 .font(.system(size: 13))
                 .bold()
                 #if os(watchOS)

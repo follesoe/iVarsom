@@ -89,8 +89,9 @@ enum ForecastRegionResolver {
         guard regionID == RegionOption.currentPositionOption.id else { return try namedRegion(regionID) }
         let manager = LocationManager()
         guard try await manager.checkWidgetAuthorization() else { throw ForecastError.locationRequired }
-        guard let location = try await manager.updateLocation(),
+        guard let location = try? await manager.updateLocation(),
               let nearest = RegionGeoData.load()?.nearestLocation(at: location) else {
+            try Task.checkCancellation()
             throw ForecastError.locationUnavailable
         }
         return nearest

@@ -32,6 +32,10 @@ struct AvalancheWarningSimple: Codable, Sendable, Hashable, AvalancheWarningProt
     var EmergencyWarning: String?
     /// Actual interval start when the provider's display day differs (Sweden).
     var BulletinValidFrom: Date?
+    /// When the danger rises or falls during the day. The provider's lists leave
+    /// these out, so they are only known from a region's full forecast.
+    var DangerIncreaseTime: Date?
+    var DangerDecreaseTime: Date?
     /// Set when this is the forecast for one part of a split region.
     var Part: ForecastPart?
     /// The parts' own forecasts on a day the region is split. `DangerLevel` is the
@@ -78,6 +82,7 @@ struct AvalancheWarningSimple: Codable, Sendable, Hashable, AvalancheWarningProt
     /// the provider's guidance and emergency text as well as the danger level.
     func accessibilitySummary(downloadedAt: Date?, isCached: Bool) -> String {
         var text = "\(displayName). \(DangerLevel.description), \(DangerLevel.localizedName). \(formattedForecastDate(.init(date: .abbreviated, time: .omitted)))."
+        for change in dangerChanges { text += " \(change.localizedDescription)." }
         if hasActiveEmergencyWarning, let EmergencyWarning { text += " \(EmergencyWarning)" }
         // The text for a whole split region already starts with every part's level.
         if Part != nil, let partsAccessibilityLabel { text += " \(partsAccessibilityLabel)." }

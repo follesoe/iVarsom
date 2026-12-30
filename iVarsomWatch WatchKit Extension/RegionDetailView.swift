@@ -2,35 +2,43 @@ import SwiftUI
 
 struct RegionDetailView: View {
     var loadingState: LoadPhase
+    /// When the forecasts were downloaded, if they are saved ones.
+    var savedAt: Date? = nil
     var selectedRegion: RegionSummary
     var selectedWarning: AvalancheWarningDetailed?
     let warnings: [AvalancheWarningDetailed]
     /// The part of a split region to show first, and the one the person is in.
     var firstPartID: Int? = nil
     var localPartID: Int? = nil
+    /// Only the levels and summaries are known; the problems are on their way.
+    var isOverview = false
+    var retry: () -> Void = {}
 
     var body: some View {
         TabView {
             if let selectedWarning = selectedWarning {
                 // A split region has a summary page for each part, followed by its problems.
                 ForEach(selectedWarning.forecasts(startingWith: firstPartID)) { forecast in
-                    ForecastPage(warning: forecast, isCurrentPosition: forecast.Part.map { $0.id == localPartID } ?? false)
-                        .containerBackground(.black, for: .tabView)
-                        .navigationTitle(selectedRegion.Name)
+                    ForecastPage(
+                        warning: forecast, savedAt: savedAt, isOverview: isOverview,
+                        isCurrentPosition: forecast.Part.map { $0.id == localPartID } ?? false)
+                        .dangerPage(forecast.DangerLevel, title: Text(selectedRegion.Name))
                     ForEach(forecast.AvalancheProblems ?? []) { problem in
                         ProblemPage(problem: problem)
-                            .containerBackground(problem.DangerLevelEnum.color.gradient, for: .tabView)
-                            .navigationTitle(forecast.Part.map { Text($0.shortName) } ?? Text("Avalanche problem"))
+                            .dangerPage(
+                                problem.DangerLevelEnum,
+                                title: Text(forecast.Part?.shortName ?? selectedRegion.Name))
                     }
+                }
+                if isOverview {
+                    PendingProblemsPage(isLoading: loadingState == .loading, retry: retry)
+                        .navigationTitle(selectedRegion.Name)
                 }
             } else {
                 Group {
                     switch loadingState {
                     case .idle, .loading:
-                        VStack {
-                            ProgressView()
-                            Text("Loading Details")
-                        }
+                        LoadingIndicator(title: Text("Loading Details"))
                     case .failed:
                         Text("Service unavailable")
                     case .loaded:
@@ -42,7 +50,7 @@ struct RegionDetailView: View {
             ScrollView {
                 VStack {
                     let filteredWarnings = warnings.filter { $0.id > 0 }
-                    if (loadingState == .loading) {
+                    if loadingState == .loading && filteredWarnings.isEmpty {
                         VStack {
                             ProgressView();
                             Text("Loading Details")
@@ -81,13 +89,15 @@ struct RegionDetailView: View {
 /// Each page owns its sheet, so Details opens the page it belongs to.
 private struct ForecastPage: View {
     let warning: AvalancheWarningDetailed
+    let savedAt: Date?
+    let isOverview: Bool
     let isCurrentPosition: Bool
     @State private var showsDetails = false
 
     var body: some View {
-        WarningSummary(selectedWarning: warning, isCurrentPosition: isCurrentPosition)
+        WarningSummary(selectedWarning: warning, savedAt: savedAt, isCurrentPosition: isCurrentPosition)
             .detailsButton(isPresented: $showsDetails)
-            .sheet(isPresented: $showsDetails) { MainWarningTextView(selectedWarning: warning) }
+            .sheet(isPresented: $showsDetails) { MainWarningTextView(selectedWarning: warning, isOverview: isOverview) }
     }
 }
 
@@ -102,7 +112,32 @@ private struct ProblemPage: View {
     }
 }
 
+private struct PendingProblemsPage: View {
+    let isLoading: Bool
+    let retry: () -> Void
+
+    var body: some View {
+        if isLoading {
+            LoadingIndicator(title: Text("Loading avalanche problems…"))
+        } else {
+            VStack(spacing: 8) {
+                Text("The full forecast could not be loaded.")
+                    .multilineTextAlignment(.center)
+                Button("Try Again", action: retry)
+            }
+            .scenePadding()
+        }
+    }
+}
+
 private extension View {
+    /// Fills the page with a danger color, with the title in a color that stands out from it.
+    func dangerPage(_ level: DangerLevel, title: Text) -> some View {
+        // A gradient style here would fade to black, and take the danger color with it.
+        containerBackground(for: .tabView) { level.color }
+            .navigationTitle { title.foregroundStyle(level.contentColor) }
+    }
+
     func detailsButton(isPresented: Binding<Bool>) -> some View {
         toolbar {
             ToolbarItemGroup(placement: .bottomBar) {

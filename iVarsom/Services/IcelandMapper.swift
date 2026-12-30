@@ -18,14 +18,7 @@ struct IcelandMapper {
         let firstDay = max(calendar.startOfDay(for: from), calendar.startOfDay(for: bulletinStart),
                            calendar.startOfDay(for: published))
         let lastDay = min(calendar.startOfDay(for: to), finalDay)
-        let assessment = [
-            (isIcelandic ? "Snjóþekja" : "Snowpack", detail.snowpack),
-            (isIcelandic ? "Nýleg snjóflóð" : "Recent avalanches", detail.recentAvalanches),
-            (isIcelandic ? "Veðurspá" : "Weather forecast", detail.weatherForecast)
-        ].compactMap { title, text -> String? in
-            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? nil : "\(title)\n\(text)"
-        }.joined(separator: "\n\n")
+        let weather = detail.weatherForecast.trimmedText.map { MountainWeather(Comment: $0) }
 
         return try detail.dangers.map { (try Self.date($0.key), try Self.dangerLevel($0.value)) }
             .sorted { $0.0 < $1.0 }
@@ -40,10 +33,11 @@ struct IcelandMapper {
                 }
                 return AvalancheWarningDetailed(
                     PreviousWarningRegId: nil, DangerLevelName: nil, UtmZone: 0, UtmEast: 0, UtmNorth: 0,
-                    Author: "Veðurstofa Íslands", AvalancheDanger: assessment.isEmpty ? nil : assessment,
+                    Author: "Veðurstofa Íslands", AvalancheDanger: nil,
                     EmergencyWarning: nil, SnowSurface: detail.snowpack, CurrentWeaklayers: nil,
                     LatestAvalancheActivity: detail.recentAvalanches, LatestObservations: nil,
                     ExposedHeightFill: 0, ExposedHeight1: 0, AvalancheProblems: problems, AvalancheAdvices: nil,
+                    MountainWeather: weather,
                     RegId: regionID * 100000 + Int(day.timeIntervalSince1970 / 86400),
                     RegionId: regionID, RegionName: detail.regionName, RegionTypeId: 0, RegionTypeName: "A",
                     DangerLevel: danger, ValidFrom: day, ValidTo: end,

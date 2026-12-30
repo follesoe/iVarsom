@@ -1,5 +1,5 @@
-/// Keep a result and its loading status together. Region refreshes may retain the
-/// previous catalog; detail loads deliberately start without a previous warning.
+/// Keep a result and its loading status together. While loading, the previous value
+/// is what the person already sees or a saved copy, so a refresh never blanks a page.
 enum LoadState<Value> {
     case idle
     case loading(previous: Value? = nil)

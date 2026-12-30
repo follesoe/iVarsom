@@ -175,6 +175,14 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             }, {
+              "path": "ForecastRecording.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
               "path": "VarsomApiClient.swift",
               "encoding": "utf8",
               "target-membership": [
@@ -353,6 +361,30 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             }, {
+              "path": "MountainWeather.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
+              "path": "ExposedElevations.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
+              "path": "ExposedAspects.swift",
+              "target-membership": [
+                "Skredvarsel/compile-sources",
+                "SkredvarselWatch/compile-sources",
+                "SkredvarselWatchWidgetExtension/compile-sources",
+                "SkredvarselWidgetExtension/compile-sources",
+              ],
+            }, {
               "path": "AvalancheWarningProtocol.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
@@ -444,29 +476,30 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             },
-            { "path": "WarningDayPicker.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "ForecastHeader.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "ForecastCards.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "ForecastProblemCard.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "MountainSkyline.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWatch/compile-sources", "SkredvarselWidgetExtension/compile-sources" ] },
             { "path": "AvalancheMapView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "BrowserMap.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "RegionMapCard.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "MapForecastCard.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionDetail.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionDetailContainer.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "CountrySettingsView.swift", "encoding": "utf8", "target-membership": [ "SkredvarselWatch/compile-sources", "Skredvarsel/compile-sources" ] }, { "path": "RegionList.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "RegionRow.swift", "encoding": "utf8", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "UseLocationRow.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "RegionTile.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "ForecastSiriGuide.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             {
-              "path": "WarningSummary.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
-            }, {
-              "path": "WarningSymbolLevel.swift",
+              "path": "ForecastStatusViews.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
                 "SkredvarselWatch/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
               ],
-            }, {
+            },
+            { "path": "ForecastSummaryCard.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            {
               "path": "DangerGradient.swift",
               "target-membership": [
                 "Skredvarsel/compile-sources",
@@ -479,28 +512,6 @@
               "target-membership": [
                 "Skredvarsel/compile-sources",
                 "SkredvarselWatch/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
-            }, {
-              "path": "DangerScale.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatch/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
-            }, {
-              "path": "WarningLevelCell.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
-            }, {
-              "path": "DayCell.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
                 "SkredvarselWatchWidgetExtension/compile-sources",
                 "SkredvarselWidgetExtension/compile-sources",
               ],
@@ -531,19 +542,8 @@
                 "SkredvarselWidgetExtension/compile-sources",
               ],
             }, {
-              "path": "MainWarningTextView.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
-            }, {
               "path": "EmergencyWarningBanner.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
+              "target-membership": [ "Skredvarsel/compile-sources" ],
             },
             { "path": "ShareableWarningView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             { "path": "SharePreviewView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
@@ -551,6 +551,7 @@
         },
         { "path": "iVarsom.entitlements" },
         { "path": "iVarsomApp.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+        { "path": "ScreenshotScene.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
         { "path": "Assets.xcassets", "target-membership": [ "Skredvarsel/resources" ] },
         {
           "kind": "group",
@@ -720,7 +721,7 @@
       "kind": "group",
       "path": "iVarsomWidget",
       "children": [
-        { "path": "ExtraLargePortraitWarningWidgetView.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources" ] },
+        { "path": "HomeScreenWidgetViews.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources" ] },
         { "path": "WarningWidgetView.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources", "SkredvarselWatchWidgetExtension/compile-sources" ] },
         { "path": "WidgetPreviewFixtures.swift", "target-membership": [ "Skredvarsel/compile-sources", "SkredvarselWidgetExtension/compile-sources", "SkredvarselWatchWidgetExtension/compile-sources" ] },
         {
@@ -777,6 +778,7 @@
       "children": [
         { "path": "ForecastAnswerTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "WidgetLayoutTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
+        { "path": "ForecastPageTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "ForecastColumnsLayoutTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "AdaptiveBrowserStateTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "RegionMapCameraTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
@@ -785,6 +787,7 @@
         { "path": "IcelandTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] }, { "path": "CountryPreferencesTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] }, { "path": "LavinprognoserMapperTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "WarningDetailModelTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "WarningRepositoryTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
+        { "path": "ScreenshotSupportTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "VarsomApiClientTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "LocationManagerTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },
         { "path": "LavinprognoserApiClientTests.swift", "target-membership": [ "SkredvarselTests/compile-sources" ] },

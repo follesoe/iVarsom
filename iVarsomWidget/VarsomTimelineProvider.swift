@@ -8,34 +8,15 @@ struct Provider: AppIntentTimelineProvider {
     typealias Intent = SelectRegion
 
     func placeholder(in context: Context) -> WarningEntry {
-        let notAssessedText = NSLocalizedString("Not assessed", comment: "B-region with no avalanche rating")
-        return WarningEntry(
-            date: Date.current,
-            currentWarning: AvalancheWarningSimple(
-                RegId: 1,
-                RegionId: 3020,
-                RegionName: "Sør Trøndelag",
-                RegionTypeName: "B",
-                ValidFrom: Date.current,
-                ValidTo: Date.current,
-                NextWarningTime: Date.current,
-                PublishTime: Date.current,
-                DangerLevel: .unknown,
-                MainText: notAssessedText,
-                LangKey: 2),
-            warnings: [AvalancheWarningSimple](),
-            configuration: SelectRegion(),
-            relevance: TimelineEntryRelevance(score: 0.0),
-            hasError: false,
-            errorMessage: nil)
+        .placeholder(now: .current)
     }
 
     func errorEntry(errorMessage: String, configuration: SelectRegion = SelectRegion(), date: Date = Date.current) -> WarningEntry {
-        let regionID = regionId(for: configuration)
+        let regionID = configuration.regionID
         let errorWarning = AvalancheWarningSimple(
             RegId: 1,
             RegionId: regionID,
-            RegionName: configuration.region?.displayString ?? RegionOption.defaultOption.name,
+            RegionName: RegionOption.allOptions.first { $0.id == regionID }?.name ?? RegionOption.defaultOption.name,
             RegionTypeName: "A",
             ValidFrom: date,
             ValidTo: date,
@@ -55,13 +36,24 @@ struct Provider: AppIntentTimelineProvider {
             errorMessage: errorMessage)
     }
 
-    private func regionId(for configuration: SelectRegion) -> Int {
-        Int(configuration.region?.id ?? "") ?? configuration.region?.regionId ?? RegionOption.defaultOption.id
+    func snapshot(for configuration: SelectRegion, in context: Context) async -> WarningEntry {
+        if context.isPreview { return await galleryEntry(for: configuration) }
+        return await loadTimeline(for: configuration).entries[0]
     }
 
-    func snapshot(for configuration: SelectRegion, in context: Context) async -> WarningEntry {
-        if context.isPreview { return placeholder(in: context) }
-        return await loadTimeline(for: configuration).entries[0]
+    /// The widget gallery can't wait for a download or a position, so it shows the
+    /// region's downloaded forecast or else an example.
+    private func galleryEntry(for configuration: SelectRegion) async -> WarningEntry {
+        let now = Date.current
+        let regionID = RegionOption.regions.first { String($0.id) == configuration.region?.id }?.id
+            ?? RegionOption.widgetDefault().id
+        let language = SharedForecastStore.languageKey(regionID: regionID, language: VarsomApiClient.currentLang())
+        guard let snapshot = await SharedForecastStore().load(regionID: regionID, language: language, now: now),
+              let entry = createTimeline(
+                loaded: LoadedForecast(snapshot: snapshot, isCached: false), configuration: configuration, now: now
+              ).entries.first, !entry.hasError
+        else { return .example(now: now) }
+        return entry
     }
 
     func timeline(for configuration: SelectRegion, in context: Context) async -> Timeline<WarningEntry> {
@@ -71,7 +63,7 @@ struct Provider: AppIntentTimelineProvider {
     private func loadTimeline(for configuration: SelectRegion) async -> Timeline<WarningEntry> {
         let now = Date.current
         do {
-            let location = try await ForecastRegionResolver.resolve(regionId(for: configuration))
+            let location = try await ForecastRegionResolver.resolve(configuration.regionID)
             let loaded = try await ForecastService().load(regionID: location.regionID)
                 .forecast(inPart: location.partID)
             return createTimeline(loaded: loaded, configuration: configuration, now: now)

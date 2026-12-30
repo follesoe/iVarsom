@@ -1,18 +1,52 @@
 import Foundation
 
-struct RegionCatalog: Sendable {
-    let norway: [RegionSummary]
-    let sweden: [RegionSummary]
-    var iceland: [RegionSummary] = []
-    let isEntirelyFresh: Bool
-    var allRegions: [RegionSummary] { norway + sweden + iceland }
+enum WarningSource: Sendable { case network, cache }
+
+/// One country's regions with their overview forecasts.
+struct CountryRegions: Sendable {
+    var regions: [RegionSummary]
+    /// `.cache` when any of the forecasts were saved from an earlier download.
+    var source = WarningSource.network
+    /// When the oldest of the forecasts was downloaded.
+    var downloadedAt: Date
+    /// False when some regions could not be downloaded this time.
+    var isFresh = true
+
+    /// Saved lists start with the day they were downloaded. Without days that have
+    /// passed, an old level never stands where the current one belongs.
+    func withoutExpiredDays(at date: Date) -> CountryRegions {
+        var result = self
+        for index in regions.indices {
+            result.regions[index].AvalancheWarningList.removeAll { $0.validityEnd <= date }
+        }
+        return result
+    }
 }
 
-enum WarningSource: Sendable { case network, cache }
+/// The regions of every country that has answered or was saved earlier.
+struct RegionCatalog: Sendable {
+    var countries: [Country: CountryRegions] = [:]
+
+    var norway: [RegionSummary] { countries[.norway]?.regions ?? [] }
+    var sweden: [RegionSummary] { countries[.sweden]?.regions ?? [] }
+    var iceland: [RegionSummary] { countries[.iceland]?.regions ?? [] }
+    var allRegions: [RegionSummary] { norway + sweden + iceland }
+    var isEntirelyFresh: Bool { Country.allCases.allSatisfy { countries[$0]?.isFresh == true } }
+
+    /// When a country's forecasts were downloaded, if they are saved ones.
+    func savedAt(_ country: Country) -> Date? {
+        countries[country].flatMap { $0.source == .cache ? $0.downloadedAt : nil }
+    }
+
+    func withoutExpiredDays(at date: Date) -> RegionCatalog {
+        RegionCatalog(countries: countries.mapValues { $0.withoutExpiredDays(at: date) })
+    }
+}
 
 struct LoadedWarnings: Sendable {
     let warnings: [AvalancheWarningDetailed]
     let source: WarningSource
+    let downloadedAt: Date
 }
 
 enum WarningCachePolicy: Sendable { case networkOnly, fallback }
@@ -48,11 +82,48 @@ struct WarningRequest: Sendable {
 /// The app, widgets and intents share provider routing while choosing their own
 /// cache policy. Presentation models never need to know which country owns an ID.
 protocol WarningRepositoryProviding: Sendable {
-    func loadRegions() async throws -> RegionCatalog
+    /// The regions saved from earlier downloads, to show while new ones load.
+    func savedRegions() async -> RegionCatalog
+    /// One country's regions: downloaded, or the saved ones if that fails.
+    func loadRegions(country: Country) async throws -> CountryRegions
+    /// A region's saved forecasts, to show while new ones load.
+    func savedWarnings(regionID: Int) async -> LoadedWarnings?
     func loadWarnings(_ request: WarningRequest, cachePolicy: WarningCachePolicy) async throws -> LoadedWarnings
     func loadSummaries(_ request: WarningRequest) async throws -> [AvalancheWarningSimple]
     /// Bulletins for one forecast day, past or upcoming, for Siri and Shortcuts.
     func loadWarnings(on date: Date, regionID: Int) async throws -> [AvalancheWarningSimple]
+}
+
+extension WarningRepositoryProviding {
+    /// Downloads every country at the same time and reports each as it arrives, so
+    /// that the slowest provider doesn't hold back the others. A country that is
+    /// still loading, or fails with nothing saved, keeps its regions in `previous`.
+    @MainActor
+    func loadRegions(
+        replacing previous: RegionCatalog = RegionCatalog(),
+        onArrival: @MainActor (RegionCatalog) -> Void = { _ in }
+    ) async throws -> RegionCatalog {
+        try Task.checkCancellation()
+        var catalog = previous
+        await withTaskGroup(of: (Country, CountryRegions?).self) { group in
+            for country in Country.allCases {
+                group.addTask { (country, try? await loadRegions(country: country)) }
+            }
+            for await (country, loaded) in group {
+                guard !Task.isCancelled else { continue }
+                if let loaded {
+                    catalog.countries[country] = loaded
+                } else {
+                    catalog.countries[country]?.source = .cache
+                    catalog.countries[country]?.isFresh = false
+                }
+                onArrival(catalog)
+            }
+        }
+        try Task.checkCancellation()
+        guard !catalog.countries.isEmpty else { throw WarningRepository.RepositoryError.unavailable }
+        return catalog
+    }
 }
 
 actor WarningRepository: WarningRepositoryProviding {
@@ -88,59 +159,74 @@ actor WarningRepository: WarningRepositoryProviding {
         self.now = now
     }
 
-    func loadRegions() async throws -> RegionCatalog {
-        try Task.checkCancellation()
-        async let norwegian = loadRegions(country: .norway)
-        async let swedish = loadRegions(country: .sweden)
-        async let icelandic = loadRegions(country: .iceland)
-        let (n, s, i) = try await (norwegian, swedish, icelandic)
-        try Task.checkCancellation()
-        guard n.regions != nil || s.regions != nil || i.regions != nil else { throw RepositoryError.unavailable }
-        return RegionCatalog(
-            norway: n.regions ?? [], sweden: s.regions ?? [], iceland: i.regions ?? [],
-            isEntirelyFresh: n.fresh && s.fresh && i.fresh)
+    func savedRegions() async -> RegionCatalog {
+        var catalog = RegionCatalog()
+        for country in Country.allCases {
+            catalog.countries[country] = await savedRegions(country: country)
+        }
+        return catalog
     }
 
-    private func loadRegions(country: Country) async throws -> (regions: [RegionSummary]?, fresh: Bool) {
+    private func savedRegions(country: Country) async -> CountryRegions? {
+        guard let saved = await cache?.loadRegions(country: country) else { return nil }
+        return CountryRegions(regions: saved.data, source: .cache, downloadedAt: saved.cachedAt, isFresh: false)
+            .withoutExpiredDays(at: now())
+    }
+
+    func loadRegions(country: Country) async throws -> CountryRegions {
+        try Task.checkCancellation()
         let requestID = UUID()
         regionRequests[country] = requestID
         do {
-            let regions: [RegionSummary]
-            var fresh = true
+            let loaded: CountryRegions
             switch country {
-            case .norway: regions = try await norway.loadRegions(lang: language()).filter { $0.TypeName == "A" }
-            case .sweden: regions = try await sweden.loadRegions(lang: language())
+            case .norway:
+                let regions = try await norway.loadRegions(lang: language()).filter { $0.TypeName == "A" }
+                loaded = CountryRegions(regions: regions, downloadedAt: now())
+            case .sweden:
+                loaded = CountryRegions(regions: try await sweden.loadRegions(lang: language()), downloadedAt: now())
             case .iceland:
-                let result = try await iceland.loadRegions(lang: language())
-                regions = await restoringFailedRegions(in: result)
-                fresh = result.failedRegionIDs.isEmpty
+                loaded = await restoringFailedRegions(in: try await iceland.loadRegions(lang: language()))
             }
             try Task.checkCancellation()
-            if regionRequests[country] == requestID { await cache?.saveRegions(regions, country: country) }
-            return (regions, fresh)
+            if regionRequests[country] == requestID {
+                await cache?.saveRegions(loaded.regions, country: country, downloadedAt: loaded.downloadedAt)
+            }
+            return loaded
         } catch {
             try error.rethrowCancellation()
-            let regions = await cache?.loadRegions(country: country)
+            let saved = await savedRegions(country: country)
             try Task.checkCancellation()
-            return (regions, false)
+            guard let saved else { throw error }
+            return saved
         }
     }
 
     /// Fill gaps in a partial Iceland download from the saved catalog. Expired days
     /// are dropped so an old danger level never sits beside current regions; without
     /// usable saved data the region stays listed, with no danger level.
-    private func restoringFailedRegions(in result: IcelandRegions) async -> [RegionSummary] {
-        guard !result.failedRegionIDs.isEmpty else { return result.regions }
-        let saved = await cache?.loadRegions(country: .iceland) ?? []
-        let date = now()
+    private func restoringFailedRegions(in result: IcelandRegions) async -> CountryRegions {
+        guard !result.failedRegionIDs.isEmpty else {
+            return CountryRegions(regions: result.regions, downloadedAt: now())
+        }
+        let saved = await savedRegions(country: .iceland)
         let restored = RegionOption.icelandRegions.filter { result.failedRegionIDs.contains($0.id) }.map { option in
-            var region = saved.first { $0.id == option.id }
+            saved?.regions.first { $0.id == option.id }
                 ?? RegionSummary(Id: option.id, Name: option.name, TypeName: "A", AvalancheWarningList: [])
-            region.AvalancheWarningList.removeAll { $0.validityEnd <= date }
-            return region
         }
         let regions = result.regions + restored
-        return RegionOption.icelandRegions.compactMap { option in regions.first { $0.id == option.id } }
+        // The saved date covers the whole country, so the restored regions' age
+        // is never understated.
+        let savedAt = restored.contains { !$0.AvalancheWarningList.isEmpty } ? saved?.downloadedAt : nil
+        return CountryRegions(
+            regions: RegionOption.icelandRegions.compactMap { option in regions.first { $0.id == option.id } },
+            source: savedAt == nil ? .network : .cache, downloadedAt: savedAt ?? now(), isFresh: false)
+    }
+
+    func savedWarnings(regionID: Int) async -> LoadedWarnings? {
+        guard let saved = await cache?.loadWarningsDetailed(regionId: regionID), !saved.data.isEmpty else { return nil }
+        return LoadedWarnings(
+            warnings: saved.data.sorted { $0.ValidFrom < $1.ValidFrom }, source: .cache, downloadedAt: saved.cachedAt)
     }
 
     func loadWarnings(_ request: WarningRequest, cachePolicy: WarningCachePolicy = .fallback) async throws
@@ -175,14 +261,13 @@ actor WarningRepository: WarningRepositoryProviding {
                     language: SharedForecastStore.languageKey(regionID: request.regionID, language: requestLanguage),
                     requestStartedAt: started, downloadedAt: now(), warnings: warnings.map(\.summary)))
             }
-            return LoadedWarnings(warnings: warnings.sorted { $0.ValidFrom < $1.ValidFrom }, source: .network)
+            return LoadedWarnings(
+                warnings: warnings.sorted { $0.ValidFrom < $1.ValidFrom }, source: .network, downloadedAt: now())
         } catch {
             try error.rethrowCancellation()
-            if cachePolicy == .fallback,
-                let warnings = await cache?.loadWarningsDetailed(regionId: request.regionID), !warnings.isEmpty
-            {
+            if cachePolicy == .fallback, let saved = await savedWarnings(regionID: request.regionID) {
                 try Task.checkCancellation()
-                return LoadedWarnings(warnings: warnings.sorted { $0.ValidFrom < $1.ValidFrom }, source: .cache)
+                return saved
             }
             throw error
         }

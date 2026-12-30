@@ -7,7 +7,7 @@ enum WidgetForecastRefresher {
     static func refresh(forceRefresh: Bool = false) async {
         let configurations = (try? await WidgetCenter.shared.currentConfigurations()) ?? []
         let configuredIDs = Set(configurations.filter { $0.kind == "iVarsomWidget" }.map {
-            Int($0.widgetConfigurationIntent(of: SelectRegion.self)?.region?.id ?? "") ?? RegionOption.defaultOption.id
+            $0.widgetConfigurationIntent(of: SelectRegion.self)?.regionID ?? RegionOption.defaultOption.id
         })
         #if os(watchOS)
         // Keep the same favourite regions ready for contextual Smart Stack suggestions.

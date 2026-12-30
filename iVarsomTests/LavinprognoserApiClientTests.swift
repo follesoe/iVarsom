@@ -315,7 +315,7 @@ struct LavinprognoserApiClientTests {
             transport: StubTransport { try SplitRegion().body(for: $0) }, now: { Self.splitEvening })
             .loadWarningsDetailed(lang: .english, regionId: 100003, daysBefore: 1)
         await cache.saveWarningsDetailed(warnings, regionId: 100003)
-        let saved = try #require(await cache.loadWarningsDetailed(regionId: 100003))
+        let saved = try #require(await cache.loadWarningsDetailed(regionId: 100003)?.data)
         #expect(saved.map { $0.Parts?.map(\.MainText) } == warnings.map { $0.Parts?.map(\.MainText) })
         #expect(saved.last?.Parts?.map(\.Part) == warnings.last?.Parts?.map(\.Part))
     }

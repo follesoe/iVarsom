@@ -5,7 +5,12 @@
 "Data from The Norwegian Avalanche Warning Service." = "Gögn frá norsku snjóflóðavaktinni.";
 "Data from Swedish Environmental Protection Agency." = "Gögn frá sænsku umhverfisstofnuninni.";
 "Data from The Norwegian Avalanche Warning Service and Swedish Environmental Protection Agency." = "Gögn frá norsku snjóflóðavaktinni og sænsku umhverfisstofnuninni.";
-"Favorites" = "Eftirlæti";
+
+/* The regions list: its title, and the actions on a favorite */
+"Avalanche danger" = "Snjóflóðahætta";
+"Favorite" = "Eftirlæti";
+"Move Up" = "Færa upp";
+"Move Down" = "Færa niður";
 "Norway" = "Noregur";
 "Error" = "Villa";
 "Current position" = "Núverandi staðsetning";
@@ -15,6 +20,10 @@
 "Add Region" = "Bæta við spásvæði";
 "Loading Regions" = "Sæki spásvæði…";
 "Loading Details" = "Sæki nánari upplýsingar…";
+
+/* The forecast page while only the danger level is known */
+"Loading avalanche problems…" = "Sæki snjóflóðavandamál…";
+"The full forecast could not be loaded." = "Ekki tókst að sækja alla spána.";
 "Loading warnings for %@" = "Sæki spá fyrir %@…";
 "Error loading warnings for %@" = "Ekki tókst að sækja spá fyrir %@.";
 "Try Again" = "Reyna aftur";
@@ -25,8 +34,6 @@
 "High" = "Mikil hætta";
 "Very high" = "Mjög mikil hætta";
 "Published: %@" = "Útgefið: %@";
-"Avalanche problem" = "Snjóflóðavandi";
-"Avalanche problems" = "Snjóflóðavandamál";
 "Read complete warning on Varsom.no." = "Lesa alla spána á Varsom.no";
 "Read complete warning on lavinprognoser.se." = "Lesa alla spána á lavinprognoser.se";
 "Sweden" = "Svíþjóð";
@@ -40,9 +47,15 @@
 "No warning available" = "Engin spá tiltæk";
 "Service unavailable" = "Þjónustan er ekki tiltæk";
 "Map" = "Kort";
+
+/* The small map on a region's forecast page */
+"Show on Map" = "Sýna á korti";
 "Danger level %@, %@" = "Hættustig %@, %@";
 "Exposed aspects: %@" = "Útsettar brekkur: %@";
 "All aspects exposed" = "Allar áttir útsettar";
+
+/* Below a drawing of the exposed aspects, when all are */
+"All aspects" = "Allar áttir";
 "No aspects exposed" = "Engar áttir útsettar";
 "Above treeline" = "Ofan trjálínu";
 "Below treeline" = "Neðan trjálínu";
@@ -56,13 +69,29 @@
 "Danger rising" = "Hætta eykst";
 "Danger stable" = "Hætta óbreytt";
 "Danger falling" = "Hætta minnkar";
+"Danger increasing from %@" = "Hætta eykst frá kl. %@";
+"Danger decreasing from %@" = "Hætta minnkar frá kl. %@";
+
+/* The same beside the danger level, where there is little room */
+"Rising from %@" = "Eykst frá kl. %@";
+"Falling from %@" = "Minnkar frá kl. %@";
+"Travel advice" = "Ráðleggingar til ferðafólks";
+
+/* Headings for the weather and snowpack on the forecast page */
+"Mountain weather" = "Fjallaveður";
+"Snowpack" = "Snjóþekja";
+"Weak layers" = "Veik lög";
+"Recent avalanches" = "Nýleg snjóflóð";
+"Observations" = "Athuganir";
 "Share summary" = "Deila samantekt";
 "Share with avalanche problems" = "Deila með snjóflóðavandamálum";
 "Share preview" = "Forskoðun deilingar";
 "Translate" = "Þýða";
 "Show Original" = "Sýna frumtexta";
 "Translating..." = "Þýði…";
-"Machine translated from English" = "Vélþýtt úr ensku";
+
+/* Indicator that text was machine translated */
+"Machine translated" = "Vélþýtt";
 "North" = "Norður";
 "NorthEast" = "Norðaustur";
 "East" = "Austur";
@@ -71,6 +100,16 @@
 "SouthWest" = "Suðvestur";
 "West" = "Vestur";
 "NorthWest" = "Norðvestur";
+
+/* Compass directions as letters, below a drawing of the exposed aspects */
+"N" = "N";
+"NE" = "NA";
+"E" = "A";
+"SE" = "SA";
+"S" = "S";
+"SW" = "SV";
+"W" = "V";
+"NW" = "NV";
 "Forecast day" = "Spádagur";
 "Current forecast" = "Gildandi spá";
 "Tomorrow" = "Á morgun";
@@ -82,6 +121,7 @@
 "Summary" = "Samantekt";
 "Valid until" = "Gildir til";
 "No forecast available for this day" = "Engin spá er tiltæk fyrir þennan dag.";
+"This is an example. Choose a region to see its forecast." = "Þetta er dæmi. Veldu spásvæði til að sjá spána.";
 "Open avalanche forecast" = "Opna snjóflóðaspá";
 "Open local forecast" = "Opna spá fyrir næsta svæði";
 "Open the full bulletin for a region or your current position." = "Opna spá fyrir svæði eða núverandi staðsetningu þína.";

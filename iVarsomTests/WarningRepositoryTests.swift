@@ -52,7 +52,7 @@ struct WarningRepositoryTests {
         let repository = WarningRepository(norway: norway, sweden: sweden, iceland: StubIcelandClient(), cache: cache)
         let loaded = try await repository.loadWarnings(query, cachePolicy: .networkOnly)
         #expect(loaded.source == .network)
-        #expect(await cache.loadWarningsDetailed(regionId: 3003)?.first?.DangerLevel == .level2)
+        #expect(await cache.loadWarningsDetailed(regionId: 3003)?.data.first?.DangerLevel == .level2)
         norway.detailed = { _ in throw TestFailure.offline }
         await #expect(throws: TestFailure.self) { try await repository.loadWarnings(query, cachePolicy: .networkOnly) }
     }
@@ -68,7 +68,7 @@ struct WarningRepositoryTests {
         _ = try await repository.loadWarnings(query)
         gate.finish(.success([Fixtures.warning(danger: .level2)]))
         _ = try await first.value
-        #expect(await cache.loadWarningsDetailed(regionId: 3003)?.first?.DangerLevel == .level4)
+        #expect(await cache.loadWarningsDetailed(regionId: 3003)?.data.first?.DangerLevel == .level4)
     }
 
     @Test(arguments: [3003, 100001]) func summaryRequestsRouteToCorrectProvider(regionID: Int) async throws {

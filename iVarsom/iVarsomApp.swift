@@ -35,9 +35,7 @@ private struct ContentView: View {
     /// Shared by the compact Map tab and the regular-width detail map, so the
     /// map stays put when iPhone Duo folds or unfolds.
     @State private var mapCamera = RegionMapCamera()
-    /// The map centers on the person's location once; afterwards it keeps the
-    /// position they chose, across activations and folds.
-    @State private var hasCenteredMap = false
+    @Namespace private var forecastTransition
 
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -47,11 +45,11 @@ private struct ContentView: View {
         // the map's forecast sheet) lives here rather than in either layout.
         Group {
             if isRegular {
-                RegionList(vm: vm, browser: $browser, cameraPosition: $mapCamera.position)
+                regionList
             } else {
                 TabView(selection: $browser.tab) {
                     Tab("Regions", systemImage: "list.bullet", value: BrowserTab.regions) {
-                        RegionList(vm: vm, browser: $browser, cameraPosition: $mapCamera.position)
+                        regionList
                     }
                     Tab("Map", systemImage: "map", value: BrowserTab.map) {
                         compactMapTab
@@ -68,11 +66,16 @@ private struct ContentView: View {
         }
         .onChange(of: isRegular) { _, isRegular in
             if isRegular {
-                if browser.expand() { vm.selectedRegionID = nil }
+                browser.expand()
             } else {
                 browser.collapse(hasSelection: vm.selectedRegionID != nil)
             }
         }
+        .onChange(of: browser.tab) { _, tab in
+            // From a region's page to where it is.
+            if tab == .map, !browser.isSelectionOnMap, let id = vm.selectedRegionID { mapCamera.show(regionID: id) }
+        }
+        .onChange(of: vm.selectedRegionID) { _, id in mapCamera.selectionChanged(to: id) }
         .task(id: scenePhase == .active ? vm.selectedRegionID : nil) {
             guard scenePhase == .active else { return }
             await vm.detail.load()
@@ -81,11 +84,17 @@ private struct ContentView: View {
             guard scenePhase == .active else { return }
             await WidgetForecastRefresher.refresh()
         }
+        .task { await vm.prepareForActivation() }
+        .task { await open(ScreenshotScene.current) }
         // Runs on activation only, not when a fold rebuilds the layout.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await vm.refreshOnActivation()
             centerMapOnceOnLocation()
+            // An app left open past midnight must not show yesterday's levels as today's.
+            for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in }) {
+                await vm.refreshForNewDay()
+            }
         }
         .task(id: scenePhase == .active ? ForecastNavigation.shared.request?.id : nil) {
             guard scenePhase == .active, let request = ForecastNavigation.shared.claimRequest() else { return }
@@ -105,8 +114,11 @@ private struct ContentView: View {
         }
     }
 
-    /// Only a person's dismissal clears the selection, returning to the map.
-    /// Programmatic dismissals (choosing from the list, deep links) keep theirs.
+    private var regionList: some View {
+        RegionList(
+            vm: vm, browser: $browser, mapCamera: $mapCamera, forecastTransition: forecastTransition, locate: locate)
+    }
+
     private var mapDetailPresentation: Binding<Bool> {
         Binding(
             get: { browser.isMapDetailPresented },
@@ -115,9 +127,31 @@ private struct ContentView: View {
             })
     }
 
+    /// Only a person's dismissal gets here. In compact width the region stays on
+    /// its card, and beside the map the forecast was all there was to close.
     private func dismissMapDetail() {
         browser.dismissMapDetail()
-        vm.selectedRegionID = nil
+        if isRegular { vm.selectedRegionID = nil }
+    }
+
+    private func open(_ scene: ScreenshotScene?) async {
+        switch scene {
+        case .forecast(let regionID):
+            await openRegion(regionID)
+        case .map(let regionID?):
+            await vm.selectRegion(id: regionID)
+            mapCamera.show(regionID: regionID)
+            browser.chooseOnMap(isRegular: isRegular)
+        case .overview(let regionID):
+            // Already placed: around every region, and not on the person's location.
+            mapCamera.isPlaced = true
+            await vm.selectRegion(id: regionID)
+            browser.chooseOnMap(isRegular: isRegular)
+        case .map(nil):
+            browser.tab = .map
+        case .list, .settings, nil:
+            break
+        }
     }
 
     private func openRegion(_ id: Int) async {
@@ -132,15 +166,15 @@ private struct ContentView: View {
         if vm.location.coordinate == nil {
             await vm.location.refresh(regions: vm.allRegions, requestPermission: true)
         }
-        if vm.location.coordinate != nil { hasCenteredMap = true }
+        if vm.location.coordinate != nil { mapCamera.isPlaced = true }
         return vm.location.coordinate
     }
 
     private func centerMapOnceOnLocation() {
-        guard !hasCenteredMap, let location = vm.location.coordinate else { return }
+        guard !mapCamera.isPlaced, let location = vm.location.coordinate else { return }
         mapCamera.updateCountries(vm.countryPreferences.selected)
         withAnimation {
-            hasCenteredMap = mapCamera.centerOnLocation(location)
+            mapCamera.isPlaced = mapCamera.centerOnLocation(location)
         }
     }
 
@@ -160,22 +194,21 @@ private struct ContentView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        // A card pulled up fills the screen. Beside the map it starts at half height.
+        .presentationDetents(isRegular ? [.medium, .large] : [.large])
         .presentationPlacementBesideMap()
+        // The map stays in use beside the forecast: other regions and other days.
+        .presentationBackgroundInteraction(isRegular ? .enabled : .automatic)
+        // At half height the system's glass would let danger colors through.
+        .presentationBackground(.background)
+        .navigationTransition(.zoom(sourceID: AvalancheMapView.forecastCardID, in: forecastTransition))
     }
 
     private var compactMapTab: some View {
         NavigationStack {
-            AvalancheMapView(
-                regions: vm.visibleRegions, searchTerm: vm.searchTerm,
-                locate: locate,
-                onAreaSelected: { area in
-                    vm.select(area)
-                    browser.showMapDetail(isRegular: false)
-                },
-                cameraPosition: $mapCamera.position
-            )
-            .toolbarBackground(.hidden, for: .navigationBar)
+            BrowserMap(
+                vm: vm, browser: $browser, cameraPosition: $mapCamera.position,
+                forecastTransition: forecastTransition, locate: locate)
         }
         .task {
             await vm.location.refresh(regions: vm.allRegions)
