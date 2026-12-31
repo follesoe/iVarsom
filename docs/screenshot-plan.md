@@ -3,10 +3,8 @@
 A reusable way to retake every store screenshot with one consistent, interesting
 forecast day. Written 29 December 2026 for [#19](https://github.com/follesoe/iVarsom/issues/19).
 
-**Status:** the new look for 6.1 is in place, and [one command](#one-command) takes the app's
-own screens on iPhone and iPad. Widgets, iPhone Duo, the Mac and the app preview are still
-done by hand; see [By hand](#by-hand). The whole set was retaken on 30 December 2026, and every
-picture with a forecast page again on the 31st.
+[One command](#one-command) takes the app's own screens on iPhone and iPad. Widgets, iPhone Duo,
+the Mac and the app preview are done by hand; see [By hand](#by-hand).
 
 ## The rule
 
@@ -182,8 +180,8 @@ These steps stay manual:
    `01_iphone_67_preview.mp4` and `01_ipad_pro_3gen_129_preview.mp4`.
 7. Clear the status bar, preview date and scene values on the simulators.
 8. Upload with `scripts/prepare_release.sh`. It replaces all screenshots in both drafts.
-9. Upload the movies with `scripts/previews_upload.sh <version>`. See
-   [App previews](release-6.1.md#app-previews).
+9. Upload the movies with `scripts/previews_upload.sh <version>`. It waits until Apple has
+   processed them, and can be run again if that takes too long. The Mac draft gets no movies.
 
 ## Saved so far
 
