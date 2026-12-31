@@ -1,7 +1,18 @@
 Nytt i 6.1
 
-• Island: prognoser, områdeskartor och widgetar för alla fem områden som täcks av Veðurstofa Íslands.
-• Appen finns nu på isländska, med isländsk prognostext.
-• Välj länderna du följer i Inställningar för kortare områdeslistor och mer relevanta kartor och widgetförslag. Dina sparade favoriter och widgetinställningar behålls.
-• Widgetar visar ett tydligt meddelande när en prognos saknas för vald dag, även för svenska områden utanför prognossäsongen.
-• Bättre kartutsnitt när du byter land och tydligare prognosdetaljer på Apple Watch.
+Nytt utseende med faronivån först
+• Varje prognos börjar med faronivån och dagarna runt omkring. Under den ser du lavinproblemen, med utsatta väderstreck och höjder som både bild och text.
+• Norska prognoser har nu med färdråd, och visar när på dagen lavinfaran ökar eller minskar om prognosen anger ett klockslag.
+• Området där du är och dina favoriter ligger överst i listan. Favoriterna kan du ordna som du vill.
+• Välj dag på kartan för att se faronivåerna den dagen. Tryck på ett område för att gå till prognosen.
+• Sparade prognoser visas direkt när du öppnar appen, medan nya hämtas.
+• Apple Watch-appen och de mellanstora och större widgetarna har också fått det nya utseendet. Widgetarna är nu lätta att läsa även när de är tonade eller genomskinliga.
+
+Sverige och Island
+• Vissa dagar är ett svenskt område delat i två. Nu ser du båda delarna, var och en med sin egen faronivå.
+• Nytt svenskt område: Skäcker- och Offerdalsfjällen.
+• Prognoser, kartor och widgetar för alla fem isländska områden, från Veðurstofa Íslands. Appen finns nu även på isländska.
+
+Också nytt
+• Välj länderna du följer i Inställningar. Dina favoriter och widgetar behålls.
+• Widgetar talar om när det inte finns någon prognos för dagen, till exempel utanför säsongen.

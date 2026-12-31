@@ -1,7 +1,18 @@
 New in 6.1
 
-• Iceland: forecasts, regional maps and widgets for all five regions served by Veðurstofa Íslands.
-• Icelandic is now available as an app language, alongside Icelandic forecast text.
-• Choose the countries you follow in Settings to keep region lists, maps and widget suggestions manageable. Your saved favorites and configured widgets are preserved.
-• Widgets show a clear message when no forecast is available for the selected day, including Swedish regions outside the forecast season.
-• Improved map positioning when changing the selected countries.
+A new look that puts the danger level first
+• Every forecast opens with the danger level and the days around it. Below it, the avalanche problems show the exposed aspects and elevations in drawings and words.
+• Norwegian forecasts now include travel advice, and show when during the day the danger increases or decreases if the forecast gives a time.
+• Your local region and favorites come first in the list. Put the favorites in the order you like.
+• Pick a day on the map to see that day’s danger levels. Click a region to go to its forecast.
+• Saved forecasts appear as soon as you open the app, while new ones load.
+• The medium and larger widgets have the new look too.
+
+Iceland and Sweden
+• Forecasts, maps and widgets for all five Icelandic regions, from Veðurstofa Íslands. The app is now available in Icelandic too.
+• On some days, a Swedish region is split in two. You now see both parts, each with its own danger level.
+• New Swedish region: Skäcker- och Offerdalsfjällen.
+
+Also new
+• Choose the countries you follow in Settings. Your favorites and widgets stay as they are.
+• Widgets tell you when there is no forecast for the day, for example outside the season.

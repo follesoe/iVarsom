@@ -1,7 +1,18 @@
 Nytt i 6.1
 
-• Island: Skredvarsler, regionkart og widgeter for alle de fem regionene som dekkes av Veðurstofa Íslands.
-• Appen er nå tilgjengelig på islandsk, med islandsk varseltekst.
-• Velg landene du følger i Innstillinger for å få kortere regionlister og mer relevante kart og widgetforslag. Lagrede favoritter og oppsettet til widgetene beholdes.
-• Widgetene viser en tydelig melding når et varsel mangler for valgt dag, også for svenske regioner utenfor varslingssesongen.
-• Bedre kartutsnitt når du bytter land.
+Nytt utseende med faregraden først
+• Hvert varsel åpner med faregraden og dagene rundt. Under ser du skredproblemene, med utsatte himmelretninger og høyder vist både som tegning og tekst.
+• Norske varsler har nå med ferdselsråd, og viser når på dagen skredfaren øker eller avtar hvis varselet oppgir et klokkeslett.
+• Regionen der du er og favorittene dine ligger øverst i listen. Favorittene kan du sortere som du vil.
+• Velg dag i kartet for å se faregradene den dagen. Klikk på en region for å gå til varselet.
+• Lagrede varsler vises med en gang du åpner appen, mens nye lastes ned.
+• De mellomstore og større widgetene har også fått det nye utseendet.
+
+Island og Sverige
+• Skredvarsler, kart og widgeter for alle de fem islandske regionene, fra Veðurstofa Íslands. Appen finnes nå også på islandsk.
+• Noen dager er en svensk region delt i to. Nå ser du begge delene, hver med sin egen faregrad.
+• Ny svensk region: Skäcker- och Offerdalsfjällen.
+
+Også nytt
+• Velg landene du følger i Innstillinger. Favorittene og widgetene dine beholdes.
+• Widgetene sier fra når det ikke finnes et varsel for dagen, for eksempel utenfor sesongen.
