@@ -23,7 +23,7 @@ SwiftLocation 6.0.0 was the only external package. Its two operations are now im
 - Region loading shows the saved catalog first and then each country as it arrives, with success or cache fallback decided per country. `RegionCatalog` keeps the source and download time of each country. A Norwegian outage no longer discards fresh Swedish data. Refresh eligibility uses the last complete network refresh, a four-hour interval and a calendar-day boundary.
 - Watch activation refreshes location even when the catalog is still fresh. This updates the local forecast at the top of the list after travel or permission changes and retries location requests cancelled by an earlier scene transition without downloading the catalog again.
 - `WarningTranslationModel` owns translation state. A SwiftUI `.translationTask` owns the session for both installed and downloadable languages. Selection changes, including revisions of the same warning, invalidate pending results; retries invalidate the configuration.
-- Sharing uses a sheet attached to the originating view and a native `ShareLink`, removing global UIKit window lookup. Each preview owns a unique temporary PNG, cleaned up when the preview is released. The week strip is a separate rendering component.
+- Sharing uses a native `ShareLink` in the toolbar, removing global UIKit window lookup. The picture is drawn when an app asks for it, without temporary files. The week strip is a separate rendering component.
 
 ## Data and persistence
 
@@ -60,7 +60,7 @@ Use these boundaries when adding or changing behavior:
 | Swedish JSON fields, date parsing or forecast conversion | `LavinprognoserResponse` / `LavinprognoserMapper` |
 | Screen layout | Value-based views such as `RegionDetail` and its cards (`ForecastCards`, `ForecastProblemCard`), `RegionTile` and `AvalancheMapView` |
 | What a map tap does in each width | `AdaptiveBrowserState`, applied by `BrowserMap` |
-| Translation or sharing presentation | `WarningTranslationModel` / `SharePreviewView` |
+| Translation or sharing presentation | `WarningTranslationModel` / `ForecastShareLink` |
 
 Keep UI state isolated to MainActor, pass values into rendering views, and use bindings only for intentional edits. Keep asynchronous work in the caller's task and test ordering/cancellation with continuations, rather than sleeps. Add fixture tests when either warning provider changes its schema. Introduce a shared Swift package when independent modules or consumers justify it; the current source-sharing arrangement does not require a larger architecture framework or SwiftData.
 

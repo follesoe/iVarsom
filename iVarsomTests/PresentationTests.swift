@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 
@@ -184,25 +185,38 @@ struct PresentationTests {
         #expect(WarningTranslationModel.sourceTexts(for: region) == ["nb": ["West text"]])
     }
 
-    @Test func regionNamesWithSlashesRemainSingleExportFiles() throws {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { _ in }
-        let item = try #require(ShareImage(image: image, filename: "Abisko/Riksgränsfjällen.png"))
-        #expect(item.url.lastPathComponent == "Abisko-Riksgränsfjällen.png")
-        #expect(FileManager.default.fileExists(atPath: item.url.path))
+    @Test func regionNamesWithSlashesRemainSingleExportFiles() {
+        var warning = Fixtures.warning(1)
+        warning.RegionName = "Abisko/Riksgränsfjällen"
+        #expect(SharedForecast(warning: warning).fileName
+            == "abisko-riksgränsfjällen-\(warning.forecastDateIdentifier).png")
     }
 
-    @Test func shareExportsDoNotCollideAndAreRemovedWhenReleased() throws {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 2, height: 2))
+    @Test func sharedPictureHasNoSeeThroughOrDarkEdges() async throws {
+        let warnings: [AvalancheWarningDetailed] = load("DetailedWarning.json")
+        for warning in warnings {
+            let data = try await SharedForecast(warning: warning).exported(as: .png)
+            let picture = try #require(UIImage(data: data)?.cgImage)
+            #expect(picture.width == 1170 && picture.height.isMultiple(of: 3))
+            let edge = try #require(picture.cropping(to: CGRect(x: 0, y: picture.height - 1, width: 1170, height: 1)))
+            var pixels = [UInt8](repeating: 0, count: 1170 * 4)
+            let context = try #require(CGContext(
+                data: &pixels, width: 1170, height: 1, bitsPerComponent: 8, bytesPerRow: 1170 * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(edge, in: CGRect(x: 0, y: 0, width: 1170, height: 1))
+            #expect(pixels.allSatisfy { $0 == 255 })
         }
-        var first = ShareImage(image: image, filename: "forecast.png")
-        let second = try #require(ShareImage(image: image, filename: "forecast.png"))
-        let url = try #require(first?.url)
-        #expect(url != second.url)
-        #expect(FileManager.default.fileExists(atPath: url.path))
-        first = nil
-        #expect(!FileManager.default.fileExists(atPath: url.path))
-        #expect(FileManager.default.fileExists(atPath: second.url.path))
+    }
+
+    @Test func sharedPictureShowsAllOfAnEmergencyMessageAndEveryPart() throws {
+        func height(_ warning: AvalancheWarningDetailed) throws -> CGFloat {
+            try #require(ImageRenderer(content: ShareableWarningView(warning: warning)).uiImage).size.height
+        }
+        var warning = Fixtures.warning(1), long = Fixtures.warning(2), region = Fixtures.warning(3)
+        warning.EmergencyWarning = "Very large natural avalanches"
+        long.EmergencyWarning = Array(repeating: "Very large natural avalanches.", count: 12).joined(separator: " ")
+        region.Parts = [warning, long]
+        #expect(try height(long) > height(warning) + 100)
+        #expect(try height(region) > height(long) + 200)
     }
 }

@@ -81,7 +81,7 @@ The app uses focused observable presentation models with protocols at service bo
 - Maps draw `mapAreas(for:at:daysFromNow:)`, not `features`, so that a split region shows each part's level
 - Part borders are features with a `parent` in `regions.geojson`. Regenerate the file with `scripts/download_regions.py`
 
-**Look of 6.1** (`Views/ForecastHeader.swift`, `ForecastCards.swift`, `ForecastProblemCard.swift`, `RegionTile.swift`, `MapForecastCard.swift`):
+**Look of 6.1** (`Views/ForecastHeader.swift`, `ForecastCards.swift`, `ForecastProblemCard.swift`, `RegionTile.swift`, `MapForecastCard.swift`, `ShareableWarningView.swift`):
 - Danger colors are only for danger, never faded, and always with the number and name. Text on them uses `DangerLevel.contentColor`
 - A forecast page is a danger-colored header followed by cards: summary, avalanche problems, assessment, travel advice, weather, details. In two columns `ForecastColumnsLayout` keeps the assessment under the summary and the weather under the problems, and puts each further card in the shorter column
 - Never set the map's position from a camera change; it stops the next pan. `RegionMapCamera.remember(_:)` notes the camera for the next map

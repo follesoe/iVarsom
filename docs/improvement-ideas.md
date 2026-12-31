@@ -27,8 +27,8 @@ Implemented in `RegionSummary.swift`. Shows rising/stable/falling trend arrows c
 
 ## Larger Features
 
-### Share Warnings
-Generate a shareable image or link of the current forecast, useful for group trip planning.
+### ~~Share Warnings~~ (Done)
+Share sends the forecast as a picture with a link to the provider's page for that day. See `ForecastShareLink.swift` and `ShareableWarningView.swift`.
 
 ### ~~Interactive Map Improvements~~ (Done)
 Tapping a region outlines it and shows a card with its level, warnings and avalanche problems. The card opens the full forecast, and a control below it chooses the day. See `MapForecastCard.swift` and `BrowserMap.swift`.

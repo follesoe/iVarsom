@@ -19,7 +19,7 @@ English avoids "warning" for the daily bulletin: in English it suggests an alert
 
 ## Conventions
 
-- English uses title case for buttons, menu items, titles and App Shortcut names ("Add to Favorites", "Share Summary"), and sentence case for body text and status labels ("Loading regions…"). Other languages use their own capitalization (sentence case, with German nouns capitalized).
+- English uses title case for buttons, menu items, titles and App Shortcut names ("Add to Favorites", "Show Original"), and sentence case for body text and status labels ("Loading regions…"). Other languages use their own capitalization (sentence case, with German nouns capitalized).
 - Address people as Apple does in each language: du (de), tú (es), vous (fr), tu (it); nb and sv use du.
 - Use the ellipsis character (…), with a non-breaking space before it in German. Use typographic apostrophes (’) in app strings.
 - Links don't end with a period. Error descriptions that Siri may read are full sentences.

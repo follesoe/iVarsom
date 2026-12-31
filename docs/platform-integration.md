@@ -74,7 +74,7 @@ On watchOS 26 the provider returns an empty `recommendations()` array so WidgetK
 
 ## Forecast reading and accessibility
 
-Shared forecast images use `ForecastSummaryCard`: an official-colour danger header followed by full-width text on a system background.
+Share opens the system share sheet in one tap. `ForecastShareLink` shares the forecast as a picture, with a link to the provider's page for that day as its message, so Save to Files saves both. `ShareableWarningView` draws the picture in the look of the forecast page: region, day and level, the whole emergency message, the summary, each problem with its slopes and elevations, and the source with its publish time. It is always light, opaque and in the standard text size, and is drawn when an app asks for it.
 
 The day picker comes before the text, whose length differs from day to day, so that the days stay in place. The line below it says when the forecast was published, or downloaded if it is a saved one.
 

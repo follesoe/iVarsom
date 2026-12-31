@@ -184,14 +184,8 @@
 "Recent avalanches" = "Aktuelle Lawinen";
 "Observations" = "Beobachtungen";
 
-/* Share menu option for summary only */
-"Share summary" = "Zusammenfassung teilen";
-
-/* Share menu option including avalanche problems */
-"Share with avalanche problems" = "Mit Lawinenproblemen teilen";
-
-/* Title for share preview sheet */
-"Share preview" = "Vorschau";
+/* Heading in the shared picture */
+"Avalanche problems" = "Lawinenprobleme";
 
 /* Button to translate warning text */
 "Translate" = "Übersetzen";

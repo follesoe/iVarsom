@@ -184,14 +184,8 @@
 "Recent avalanches" = "Valanghe recenti";
 "Observations" = "Osservazioni";
 
-/* Share menu option for summary only */
-"Share summary" = "Condividi riepilogo";
-
-/* Share menu option including avalanche problems */
-"Share with avalanche problems" = "Condividi con problemi valanghivi";
-
-/* Title for share preview sheet */
-"Share preview" = "Anteprima";
+/* Heading in the shared picture */
+"Avalanche problems" = "Problemi valanghivi";
 
 /* Button to translate warning text */
 "Translate" = "Traduci";

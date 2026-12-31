@@ -10,7 +10,6 @@ struct RegionDetailContainer: View {
     var toggleFavorite: () -> Void = {}
     /// Set where the page can lead to a map beside the list.
     var showOnMap: (() -> Void)? = nil
-    @State private var sharePreview: ShareImage?
 
     var body: some View {
         Group {
@@ -66,7 +65,6 @@ struct RegionDetailContainer: View {
                 }
             }
         }
-        .sheet(item: $sharePreview) { SharePreviewView(item: $0) }
     }
 
     private var pendingDetails: RegionDetail.PendingDetails? {
@@ -89,42 +87,16 @@ struct RegionDetailContainer: View {
     }
 
     #if os(iOS)
+        @ViewBuilder
         var shareButton: some View {
-            Menu {
-                Button {
-                    shareWarning(includeProblems: false)
-                } label: {
-                    Label(
-                        NSLocalizedString("Share summary", comment: "Share menu option for summary only"),
-                        systemImage: "square.and.arrow.up")
-                }
-                Button {
-                    shareWarning(includeProblems: true)
-                } label: {
-                    Label(
-                        NSLocalizedString(
-                            "Share with avalanche problems", comment: "Share menu option including avalanche problems"),
-                        systemImage: "square.and.arrow.up")
-                }
-            } label: {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-            // The image can't say that problems and emergency warnings are missing.
-            .disabled(detail.isOverview)
-        }
-
-        private func shareWarning(includeProblems: Bool) {
-            guard let warning = detail.selectedWarning else { return }
-            let view = ShareableWarningView(warning: warning, includeProblems: includeProblems)
-            let renderer = ImageRenderer(content: view)
-            renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
-            renderer.scale = 3
-            if let image = renderer.uiImage {
-                let date = warning.forecastDateIdentifier
-                let name = warning.RegionName
-                    .replacingOccurrences(of: " ", with: "-")
-                    .lowercased()
-                sharePreview = ShareImage(image: image, filename: "\(name)-\(date).png")
+            if let warning = detail.selectedWarning {
+                ForecastShareLink(warning: warning)
+                    // The picture can't say that problems and emergency warnings are missing.
+                    .disabled(detail.isOverview)
+            } else {
+                // Keeps its place in the toolbar until there is something to share.
+                Button {} label: { Label("Share", systemImage: "square.and.arrow.up") }
+                    .disabled(true)
             }
         }
     #endif

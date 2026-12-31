@@ -56,8 +56,6 @@ struct ForecastColumnsLayoutTests {
         problem.ExposedHeightFill = fill
         let width = layout.minimumColumnWidth - 32  // The column's own padding.
         let proposal = CGSize(width: width, height: 2000)
-        let image = UIHostingController(rootView: AvalancheProblemView(problem: problem))
-        #expect(image.sizeThatFits(in: proposal).width <= width)
         let card = UIHostingController(rootView: ForecastProblemCard(problem: problem, textLanguageCode: "en"))
         #expect(card.sizeThatFits(in: proposal).width <= width)
     }
@@ -132,15 +130,5 @@ struct ForecastColumnsLayoutTests {
         })
         host.safeAreaRegions = []
         #expect(host.sizeThatFits(in: CGSize(width: width, height: 5000)).height == height)
-    }
-
-    @Test("A range runs from the lowest height, and only splits between its two numbers")
-    func heightLines() {
-        func lines(_ height1: Int, _ height2: Int) -> [String] {
-            ExposedHeightArrow(exposedHeight1: height1, exposedHeight2: height2, exposedHeightFill: 4, fontSize: 16)
-                .heightLines.map { $0.replacing("\u{00A0}", with: " ") }
-        }
-        #expect(lines(1000, 1000) == ["1000 m"])
-        #expect(lines(1200, 700) == ["700–", "1200 m"])
     }
 }

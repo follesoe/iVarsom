@@ -102,6 +102,38 @@ struct ForecastLanguageRow: View {
     }
 }
 
+/// The name of a part of a split region, and the places in it.
+struct ForecastPartHeading: View {
+    let part: ForecastPart
+    let regionID: Int
+    let textLanguageCode: String
+    var isCurrentPosition = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(part.name)
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .speechLocale(textLanguageCode)
+                if isCurrentPosition {
+                    Image(systemName: "location.fill")
+                        .font(.subheadline)
+                        .accessibilityLabel(Text("Current position"))
+                        .accessibilityRemoveTraits(.isImage)
+                }
+            }
+            if let places = part.places {
+                Text(places)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .speechLocale(for: regionID)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// The forecast in short.
 struct SummaryCard: View {
     let forecast: AvalancheWarningDetailed

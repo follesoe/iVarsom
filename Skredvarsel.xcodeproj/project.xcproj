@@ -498,7 +498,6 @@
                 "SkredvarselWatch/compile-sources",
               ],
             },
-            { "path": "ForecastSummaryCard.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             {
               "path": "DangerGradient.swift",
               "target-membership": [
@@ -523,16 +522,7 @@
                 "SkredvarselWatchWidgetExtension/compile-sources",
                 "SkredvarselWidgetExtension/compile-sources",
               ],
-            }, {
-              "path": "ExposedHeightArrow.swift",
-              "target-membership": [
-                "Skredvarsel/compile-sources",
-                "SkredvarselWatch/compile-sources",
-                "SkredvarselWatchWidgetExtension/compile-sources",
-                "SkredvarselWidgetExtension/compile-sources",
-              ],
             },
-            { "path": "AvalancheProblemView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
             {
               "path": "Expositions.swift",
               "target-membership": [
@@ -546,7 +536,7 @@
               "target-membership": [ "Skredvarsel/compile-sources" ],
             },
             { "path": "ShareableWarningView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
-            { "path": "SharePreviewView.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
+            { "path": "ForecastShareLink.swift", "target-membership": [ "Skredvarsel/compile-sources" ] },
           ],
         },
         { "path": "iVarsom.entitlements" },
