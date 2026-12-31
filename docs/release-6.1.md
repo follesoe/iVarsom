@@ -3,7 +3,7 @@
 The copy was prepared on 30 November 2026 from `codex/iceland-support` (application code at
 `2befd7d`), and merged to `main` on 29 December 2026. It covers Iceland's five forecast
 regions, Icelandic interface support, country preferences and unavailable-forecast widget
-messages. The pictures and movies are from 30 December 2026 and show the new look.
+messages. The pictures and movies are from 30 and 31 December 2026 and show the new look.
 
 ## Copy and locales
 
@@ -18,9 +18,12 @@ folders. Do not add an `is` folder to the store metadata or screenshots paths.
 ## Screenshots
 
 The whole set was retaken on 30 December 2026 with the new look, following the
-[screenshot plan](screenshot-plan.md). Norway and Sweden show the real forecasts for
-19 March 2026, and Iceland the ones from 29 December 2026. The Lock Screen pictures show the
-forecasts of the day they were taken. No forecast was invented, re-dated or rewritten.
+[screenshot plan](screenshot-plan.md). The 45 pictures that show a forecast page were retaken
+on 31 December, after the summary got a heading and the avalanche problems moved up.
+
+Norway and Sweden show the real forecasts for 19 March 2026, and Iceland the ones from
+29 December 2026. The Lock Screen pictures show the forecasts of the day they were taken. No
+forecast was invented, re-dated or rewritten.
 
 | Store locale | iPhone 6.7-inch | iPad 13-inch | iPhone Duo | Mac |
 | --- | ---: | ---: | ---: | ---: |
@@ -86,21 +89,24 @@ movies in this version, and the command leaves the Mac draft alone.
 ## Remaining release work
 
 - Produce distribution builds through Xcode Cloud. The app, Watch app and both
-  widget extensions now have marketing version 6.1; Xcode Cloud assigns build numbers.
+  widget extensions have marketing version 6.1; Xcode Cloud assigns build numbers. Build 40
+  (`b2851a3`) lacks the smoother map, the summary's heading and the new order of the cards, so
+  6.1 needs a newer build.
 - Verify the distribution builds on TestFlight, including Iceland regions,
   language selection, country settings, widgets and Apple Watch.
-- Attach the approved 6.1 builds to the iOS and Mac drafts and submit for review.
+- Attach that build to the iOS and Mac drafts in place of build 40, and submit for review.
 
 The release scripts do not commit changes or submit the app.
 
 ## Upload verification
 
-The descriptions, release notes, keywords, promotional text and subtitles were uploaded with
-`scripts/prepare_release.sh 6.1`. On 30 December 2026 the pictures in both drafts were
-replaced, and the app previews were added to the iOS draft. A read-only check afterwards
-compared the drafts with the files in `fastlane/`:
+On 31 December 2026 the texts and pictures in both drafts were replaced with
+`scripts/prepare_release.sh 6.1`, and the app previews in the iOS draft with
+`scripts/previews_upload.sh 6.1`. A read-only check afterwards compared the drafts with the
+files in `fastlane/`:
 
-- Both drafts are version 6.1 and `PREPARE_FOR_SUBMISSION`, with manual release and no build.
+- Both drafts are version 6.1 and `PREPARE_FOR_SUBMISSION`, with manual release and build 40.
 - All 90 pictures are `COMPLETE`, with the same MD5 checksums, order and counts per device.
-- All six app previews have the same MD5 checksums, with the poster at 5 seconds.
+- Apple has processed all six app previews. They have the same MD5 checksums, with the poster
+  at 5 seconds.
 - Descriptions, release notes, keywords and promotional text match in every language.

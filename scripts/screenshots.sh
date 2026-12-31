@@ -150,11 +150,12 @@ for LOCALE in $LOCALES; do
   if [[ "$COUNTRY" == iceland ]]; then
     launch "overview:$MAIN" 7
     scene 06_iceland_map "overview:$MAIN" 7
-    scene 07_iceland_forecast "forecast:$MAIN" 6
+    scene 07_iceland_forecast "forecast:$MAIN" 9
     continue
   fi
   scene 02_map "map:$MAIN" 7
-  scene 03_forecast "forecast:$FORECAST" 6
+  # Long enough for the location arrow in the status bar to be gone.
+  scene 03_forecast "forecast:$FORECAST" 9
   if [[ "$KIND" == iphone ]]; then
     scene 04_regions list 6
     scene 09_settings settings 5

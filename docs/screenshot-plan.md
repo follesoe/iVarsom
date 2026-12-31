@@ -5,7 +5,8 @@ forecast day. Written 29 December 2026 for [#19](https://github.com/follesoe/iVa
 
 **Status:** the new look for 6.1 is in place, and [one command](#one-command) takes the app's
 own screens on iPhone and iPad. Widgets, iPhone Duo, the Mac and the app preview are still
-done by hand; see [By hand](#by-hand). The whole set was retaken on 30 December 2026.
+done by hand; see [By hand](#by-hand). The whole set was retaken on 30 December 2026, and every
+picture with a forecast page again on the 31st.
 
 ## The rule
 
@@ -149,7 +150,9 @@ These steps stay manual:
 - **Lock Screen widgets.** Clear the status bar time and the preview date, and use today's
   forecasts: the clock there can't be moved.
 - **iPhone Duo.** Answer the widget's location question first. Use Partially Open for the map
-  with a forecast, and Open with the sidebar hidden for two columns.
+  with a forecast, and Open with the sidebar hidden for two columns. Restart the simulator before
+  each language: once it has been turned, the home indicator is drawn over the forecast. The first
+  turn after a start is ignored, so check the picture's size.
 - **Mac.** Use a copy of the project with another bundle ID, so that the installed app, its
   widget and its favorites stay untouched. The window is 1280 × 826 points on a Retina screen;
   cut off the title bar (`2560x1600+0+52`) and convert to sRGB. The desktop widgets were left
@@ -159,7 +162,7 @@ These steps stay manual:
   the danger level there. Clips from `simctl` have uneven frame times: convert them to 30 frames per
   second before cutting. Captions need about 62 px to be readable in the store, and stay for the
   whole scene. Show only Norway when changing the map's day, since the Swedish overview has
-  one day.
+  one day. Scroll the forecast once, slowly, and stop with both avalanche problems in view.
 - **iPad preview.** Record in landscape. The first turn after the simulator starts is ignored, so
   turn it twice. Slow scrolls stutter in the recording: show the forecast page standing still. In
   Swedish, tap Kebnekaisefjällen and then Abisko on the map in place of changing the day.
@@ -172,12 +175,14 @@ These steps stay manual:
 3. Run the command and review the contact sheet: language, date, levels, map tiles,
    cropped text, prompts.
 4. Compare the danger levels in the images with varsom.no, lavinprognoser.se and vedur.is.
-5. Move the approved images and movies to `fastlane/`, then run `fastlane ios validate_release`.
+5. After a change to one screen, look for it in every picture and movie. The forecast's summary
+   also shows on the iPad map, and in a movie when the map opens a forecast.
+6. Move the approved images and movies to `fastlane/`, then run `fastlane ios validate_release`.
    Movies go in `fastlane/app_previews_ios/<locale>/`, with Apple's device type in the name:
    `01_iphone_67_preview.mp4` and `01_ipad_pro_3gen_129_preview.mp4`.
-6. Clear the status bar, preview date and scene values on the simulators.
-7. Upload with `scripts/prepare_release.sh`. It replaces all screenshots in both drafts.
-8. Upload the movies with `scripts/previews_upload.sh <version>`. See
+7. Clear the status bar, preview date and scene values on the simulators.
+8. Upload with `scripts/prepare_release.sh`. It replaces all screenshots in both drafts.
+9. Upload the movies with `scripts/previews_upload.sh <version>`. See
    [App previews](release-6.1.md#app-previews).
 
 ## Saved so far
