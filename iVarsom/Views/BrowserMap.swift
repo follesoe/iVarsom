@@ -6,7 +6,7 @@ import SwiftUI
 struct BrowserMap: View {
     let vm: RegionBrowserModel
     @Binding var browser: AdaptiveBrowserState
-    @Binding var cameraPosition: MapCameraPosition
+    @Binding var camera: RegionMapCamera
     /// Where the forecast's sheet grows from.
     let forecastTransition: Namespace.ID
     var locate: () async -> Location2D?
@@ -20,7 +20,7 @@ struct BrowserMap: View {
             selectedRegion: vm.selectedRegion, selectedPartID: vm.firstPartID,
             forecasts: vm.detail.isOverview ? [] : vm.detail.warnings,
             isForecastBeside: isRegular && browser.isMapDetailPresented,
-            day: $browser.mapDay, cameraPosition: $cameraPosition,
+            day: $browser.mapDay, camera: $camera,
             forecastTransition: forecastTransition,
             locate: locate, onAreaSelected: select, openForecast: openForecast
         )

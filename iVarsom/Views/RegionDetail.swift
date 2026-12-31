@@ -43,6 +43,8 @@ struct RegionDetail: View {
                     ForecastColumnsLayout(division: division, minimumColumnWidth: columnWidth) {
                         summary(of: selectedWarning)
                         problems(of: selectedWarning)
+                        assessment(of: selectedWarning)
+                        weather(of: selectedWarning)
                         // Nothing to push down when the full forecast arrives.
                         if pendingDetails != .loading { details(of: selectedWarning) }
                     }
@@ -75,7 +77,7 @@ struct RegionDetail: View {
         return level == .level5 ? .dark : .light
     }
 
-    /// The days, summary, emergency warning, danger assessment and travel advice.
+    /// The days, emergency warning and summary.
     private func summary(of warning: AvalancheWarningDetailed) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             // Above the text, whose length differs from day to day, so that the
@@ -95,24 +97,13 @@ struct RegionDetail: View {
                         .clipShape(.rect(cornerRadius: ForecastCardStyle.cornerRadius))
                 }
                 if forecast.MainText.trimmedText != nil {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForecastLanguageRow(languageCode: forecast.textLanguageCode, translation: translation)
-                        ForecastText(translation.texts(forecast.MainText, in: forecast.textLanguageCode))
-                    }
-                    .forecastCard()
-                }
-                // Right after the summary, as on varsom.no.
-                if let assessment = forecast.AvalancheDanger?.trimmedText {
-                    AssessmentCard(assessment: assessment, forecast: forecast, translation: translation)
-                }
-                if !forecast.travelAdvice.isEmpty {
-                    TravelAdviceCard(forecast: forecast, texts: translation.texts)
+                    SummaryCard(forecast: forecast, translation: translation)
                 }
             }
         }
     }
 
-    /// The avalanche problems and the weather behind them.
+    /// The avalanche problems, right after the summary.
     private func problems(of warning: AvalancheWarningDetailed) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if let pendingDetails { PendingDetailsCard(state: pendingDetails, retry: retry) }
@@ -124,11 +115,30 @@ struct RegionDetail: View {
                     ForecastProblemCard(
                         problem: problem, textLanguageCode: forecast.textLanguageCode, texts: translation.texts)
                 }
-                if let weather = forecast.MountainWeather,
-                    !weather.measurements.isEmpty || weather.Comment?.trimmedText != nil
-                {
-                    MountainWeatherCard(weather: weather, forecast: forecast, translation: translation)
-                }
+            }
+        }
+    }
+
+    /// The danger assessment and travel advice. Only Norway supplies them, and only
+    /// Sweden splits regions, so there are no parts to tell apart.
+    private func assessment(of warning: AvalancheWarningDetailed) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let assessment = warning.AvalancheDanger?.trimmedText {
+                AssessmentCard(assessment: assessment, forecast: warning, translation: translation)
+            }
+            if !warning.travelAdvice.isEmpty {
+                TravelAdviceCard(forecast: warning, texts: translation.texts)
+            }
+        }
+    }
+
+    /// A stack even when empty, so that the parts keep their places in the columns.
+    private func weather(of warning: AvalancheWarningDetailed) -> some View {
+        VStack(spacing: 0) {
+            if let weather = warning.MountainWeather,
+                !weather.measurements.isEmpty || weather.Comment?.trimmedText != nil
+            {
+                MountainWeatherCard(weather: weather, forecast: warning, translation: translation)
             }
         }
     }

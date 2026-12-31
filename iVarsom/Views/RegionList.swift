@@ -60,7 +60,7 @@ struct RegionList: View {
                 Group {
                     if showsMap {
                         BrowserMap(
-                            vm: vm, browser: $browser, cameraPosition: $mapCamera.position,
+                            vm: vm, browser: $browser, camera: $mapCamera,
                             forecastTransition: forecastTransition, locate: locate)
                             .transition(.opacity)
                     } else {

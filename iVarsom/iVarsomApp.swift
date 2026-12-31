@@ -207,7 +207,7 @@ private struct ContentView: View {
     private var compactMapTab: some View {
         NavigationStack {
             BrowserMap(
-                vm: vm, browser: $browser, cameraPosition: $mapCamera.position,
+                vm: vm, browser: $browser, camera: $mapCamera,
                 forecastTransition: forecastTransition, locate: locate)
         }
         .task {

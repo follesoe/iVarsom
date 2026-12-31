@@ -102,6 +102,19 @@ struct ForecastLanguageRow: View {
     }
 }
 
+/// The forecast in short.
+struct SummaryCard: View {
+    let forecast: AvalancheWarningDetailed
+    let translation: WarningTranslationModel
+
+    var body: some View {
+        ForecastCard(title: "Summary", systemImage: "doc.text") {
+            ForecastLanguageRow(languageCode: forecast.textLanguageCode, translation: translation)
+            ForecastText(translation.texts(forecast.MainText, in: forecast.textLanguageCode))
+        }
+    }
+}
+
 /// The provider's advice for travel in avalanche terrain that day.
 struct TravelAdviceCard: View {
     let forecast: AvalancheWarningDetailed

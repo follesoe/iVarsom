@@ -11,10 +11,10 @@ struct ColumnDivision: Equatable, Sendable {
 
 /// Lays out a forecast in two columns when there is room, and in one otherwise.
 ///
-/// The subviews are in reading order: the summary, assessment and travel advice, the
-/// avalanche problems and weather, and then any number of cards with details. In two columns
-/// the first two parts stand beside each other, and each card continues in the column
-/// that is shorter so far. Keeping the same subviews in both arrangements preserves
+/// The subviews are in reading order: the summary, the avalanche problems, the
+/// assessment and travel advice, the weather, and then any number of cards with
+/// details. In two columns the problems and weather stand beside the summary and
+/// assessment, and each further card continues in the column that is shorter so far. Keeping the same subviews in both arrangements preserves
 /// their state when the width changes, such as when iPhone Duo unfolds. When a
 /// vertical fold crosses the view, as in iPhone Duo's book pose, the gap between the
 /// columns sits on the fold.
@@ -27,6 +27,10 @@ struct ForecastColumnsLayout: Layout {
     var margin: CGFloat = 16
     /// Space between the parts above each other.
     var stackSpacing: CGFloat = 12
+
+    /// The parts that take turns between the columns, however tall they are, so that
+    /// they don't change places when the full forecast or a translation arrives.
+    static let fixedParts = 4
 
     /// The leading column's width and the trailing column's start, or nil to stack.
     func columns(width: CGFloat) -> (leadingWidth: CGFloat, trailingStart: CGFloat)? {
@@ -84,7 +88,7 @@ struct ForecastColumnsLayout: Layout {
             Column(x: columns.trailingStart, width: max(0, width - columns.trailingStart - margin)),
         ]
         for index in 0..<count {
-            let column = index < 2 ? index : (result[0].height <= result[1].height ? 0 : 1)
+            let column = index < Self.fixedParts ? index % 2 : (result[0].height <= result[1].height ? 0 : 1)
             result[column].add(index, height: height(index, result[column].width), spacing: stackSpacing)
         }
         guard let stretching, let column = result.firstIndex(where: { $0.items.contains { $0.index == stretching } }),

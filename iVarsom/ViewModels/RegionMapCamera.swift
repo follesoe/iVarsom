@@ -11,10 +11,27 @@ struct RegionMapCamera {
     var isPlaced = false
     private var countries: Set<Country> = []
     private var shownRegionID: Int?
+    private let lastShown = LastShown()
     private let geoData: RegionGeoData?
 
     init(geoData: RegionGeoData? = RegionGeoData.shared) {
         self.geoData = geoData
+    }
+
+    /// Notes where the map is, without setting its position: that would stop the
+    /// map's momentum and a pan that has just begun.
+    func remember(_ camera: MapCamera) { lastShown.camera = camera }
+
+    /// Opens a new map, such as the one shown after iPhone Duo folds or unfolds,
+    /// where the last one was. A position set by panning doesn't record that.
+    mutating func restore() {
+        if position.positionedByUser, let camera = lastShown.camera { position = .camera(camera) }
+    }
+
+    /// A class, so that a change isn't a change to the state the map is drawn from.
+    @MainActor
+    private final class LastShown {
+        var camera: MapCamera?
     }
 
     mutating func updateCountries(_ countries: Set<Country>) {

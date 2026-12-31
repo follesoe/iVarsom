@@ -81,25 +81,40 @@ struct ForecastColumnsLayoutTests {
     }
 
     @MainActor
+    @Test("The assessment stays under the summary and the weather under the problems, whatever their heights")
+    func partsKeepTheirColumns() {
+        let result = columns([400, 100, 300, 80, 60])
+        #expect(result[0].items.map(\.index) == [0, 2])
+        #expect(result[1].items.map(\.index) == [1, 3, 4])
+    }
+
+    @MainActor
+    @Test("In one column the parts stand in reading order")
+    func partsStackInOrder() {
+        let result = layout.arrangement(width: 390, count: 5, height: { _, _ in 100 })
+        #expect(result.map { $0.items.map(\.index) } == [[0, 1, 2, 3, 4]])
+    }
+
+    @MainActor
     @Test("The map takes up the rest of the shorter column, as far as it can")
     func mapFillsShorterColumn() {
         // 660 below 412, with a last card of 70 under the map.
-        let filled = columns([400, 900, 260, 70], stretching: 2)
-        #expect(filled[0].items.map(\.index) == [0, 2, 3])
-        #expect(filled[0].items.map(\.height) == [400, 406, 70])
-        #expect(filled[0].items.map(\.y) == [0, 412, 830])
+        let filled = columns([400, 900, 0, 0, 260, 70], stretching: 4)
+        #expect(filled[0].items.map(\.index) == [0, 2, 4, 5])
+        #expect(filled[0].items.map(\.height) == [400, 0, 406, 70])
+        #expect(filled[0].items.map(\.y) == [0, 400, 412, 830])
         #expect(filled[0].height == 900)
-        let limited = columns([100, 1000, 260, 70], stretching: 2)
-        #expect(limited[0].items.map(\.height) == [100, 460, 70])
-        #expect(limited[0].items.map(\.y) == [0, 112, 584])
+        let limited = columns([100, 1000, 0, 0, 260, 70], stretching: 4)
+        #expect(limited[0].items.map(\.height) == [100, 0, 460, 70])
+        #expect(limited[0].items.map(\.y) == [0, 100, 112, 584])
         // Nothing to fill beside a shorter column.
-        let longer = columns([400, 420, 260], stretching: 2)
-        #expect(longer[0].items.map(\.height) == [400, 260])
+        let longer = columns([400, 420, 0, 0, 260], stretching: 4)
+        #expect(longer[0].items.map(\.height) == [400, 0, 260])
     }
 
     @MainActor
     @Test func emptyPartTakesNoSpace() {
-        let result = columns([100, 300, 0, 50])
+        let result = columns([100, 300, 0, 0, 50])
         #expect(result[0].items.map(\.y) == [0, 100, 112])
         #expect(result[0].height == 162)
     }

@@ -63,6 +63,20 @@ struct RegionMapCameraTests {
 }
 
 extension RegionMapCameraTests {
+    @Test("Noting where the map is leaves its position alone: setting that would stop the next pan")
+    func rememberingTheCameraDoesNotMoveTheMap() throws {
+        let geoData = try #require(RegionGeoData.shared)
+        var camera = RegionMapCamera(geoData: geoData)
+        camera.updateCountries([.norway])
+        let position = camera.position
+        camera.remember(MapCamera(
+            centerCoordinate: Location2D(latitude: 62.8, longitude: 9.2), distance: 100_000))
+        #expect(camera.position == position)
+        // A place chosen since then is not taken back to where the last map was.
+        camera.restore()
+        #expect(camera.position == position)
+    }
+
     @Test func comingFromAForecastShowsItsRegionOnce() throws {
         let geoData = try #require(RegionGeoData.shared)
         var camera = RegionMapCamera(geoData: geoData)

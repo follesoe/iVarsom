@@ -14,7 +14,7 @@ struct AvalancheMapView: View {
     var isForecastBeside = false
     /// Counted from today.
     @Binding var day: Int
-    @Binding var cameraPosition: MapCameraPosition
+    @Binding var camera: RegionMapCamera
     let forecastTransition: Namespace.ID
     var locate: () async -> Location2D?
     /// Called without an area for a tap outside the regions.
@@ -103,7 +103,7 @@ struct AvalancheMapView: View {
 
     private func map(day: Int, selected: ForecastMapArea?) -> some View {
         MapReader { proxy in
-            Map(position: $cameraPosition) {
+            Map(position: $camera.position) {
                 if let geoData {
                     ForEach(regions, id: \.Id) { region in
                         let areas = geoData.mapAreas(for: region, at: .current, daysFromNow: day)
@@ -153,13 +153,10 @@ struct AvalancheMapView: View {
                     zoomedIn = delta < zoomedInThreshold
                     showsPartRegions = delta < partRegionThreshold
                 }
-                // A position set by panning doesn't record where the map is.
-                // Store the camera so another map, such as the one shown after
-                // iPhone Duo folds or unfolds, opens at the same place.
-                if cameraPosition.positionedByUser {
-                    cameraPosition = .camera(context.camera)
-                }
             }
+            // Also while it glides, for someone who folds iPhone Duo right after a pan.
+            .onMapCameraChange(frequency: .continuous) { camera.remember($0.camera) }
+            .onAppear { camera.restore() }
             .mapStyle(
                 .standard(
                     elevation: .flat,
@@ -185,7 +182,7 @@ struct AvalancheMapView: View {
         Button {
             Task {
                 if let location = await locate() {
-                    withAnimation { cameraPosition = Self.userPosition(location) }
+                    withAnimation { camera.position = Self.userPosition(location) }
                 }
             }
         } label: {
@@ -196,7 +193,7 @@ struct AvalancheMapView: View {
     private var overviewButton: some View {
         Button {
             withAnimation {
-                cameraPosition = geoData?.mapRegion(for: Set(regions.map(\.id))).map { .region($0) }
+                camera.position = geoData?.mapRegion(for: Set(regions.map(\.id))).map { .region($0) }
                     ?? Self.overviewPosition
             }
         } label: {
