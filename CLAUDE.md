@@ -84,6 +84,7 @@ The app uses focused observable presentation models with protocols at service bo
 **Look of 6.1** (`Views/ForecastHeader.swift`, `ForecastCards.swift`, `ForecastProblemCard.swift`, `RegionTile.swift`, `MapForecastCard.swift`, `ShareableWarningView.swift`):
 - Danger colors are only for danger, never faded, and always with the number and name. Text on them uses `DangerLevel.contentColor`
 - A forecast page is a danger-colored header followed by cards: summary, avalanche problems, assessment, travel advice, weather, details. In two columns `ForecastColumnsLayout` keeps the assessment under the summary and the weather under the problems, and puts each further card in the shorter column
+- On the Mac, an active window draws nothing behind the navigation bar of the forecast page, while an inactive one does. `RegionDetail` therefore sets the bar's background there: the danger color while the header passes under it, then `.bar`. Check Mac changes in an active window
 - Never set the map's position from a camera change; it stops the next pan. `RegionMapCamera.remember(_:)` notes the camera for the next map
 - Emergency messages are never cut off. Nothing on the page may move when the full forecast arrives after the level
 - On the Watch, a summary or problem page fits one screen, so that a swipe reaches the next page. A gradient in `containerBackground` fades to black there; use the solid color

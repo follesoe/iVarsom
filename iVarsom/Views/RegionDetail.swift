@@ -20,10 +20,12 @@ struct RegionDetail: View {
     @State private var translation = WarningTranslationModel()
     @State private var division: ColumnDivision?
     @State private var headerHeight: CGFloat = 0
-    @State private var isHeaderBelowBar = true
+    @State private var underBar = UnderBar.nothing
     @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 340.0
 
     enum PendingDetails: Equatable { case loading, failed }
+    /// The part of the page that has been scrolled under the navigation bar.
+    private enum UnderBar { case nothing, header, cards }
 
     private var selectedWarning: AvalancheWarningDetailed? {
         warnings.first { $0.id == selectedWarningID }
@@ -60,19 +62,34 @@ struct RegionDetail: View {
         .onGeometryChange(for: ColumnDivision?.self) { proxy in
             proxy.verticalDivision(minimumInset: columnWidth)
         } action: { division = $0 }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top < headerHeight
-        } action: { _, isBelowBar in isHeaderBelowBar = isBelowBar }
+        .onScrollGeometryChange(for: UnderBar.self) { geometry in
+            let distance = geometry.contentOffset.y + geometry.contentInsets.top
+            return distance <= 1 ? .nothing : distance < headerHeight ? .header : .cards
+        } action: { underBar = $1 }
         .modifier(TranslationTasks(translation: translation))
         .task(id: selectedWarning.map(WarningIdentity.init)) { await translation.select(selectedWarning) }
         .navigationBarTitleDisplayMode(.inline)
         // Black on the lighter danger colors and white on the darkest, whatever the
         // appearance: the bar takes its color from the header below it.
         .toolbarColorScheme(barColorScheme, for: .navigationBar)
+        #if targetEnvironment(macCatalyst)
+            // An active window on the Mac draws nothing behind the bar, whatever the scroll
+            // edge effect, so the cards would show through the title and buttons.
+            .toolbarBackground(barBackground, for: .navigationBar)
+            .toolbarBackgroundVisibility(underBar == .nothing ? .automatic : .visible, for: .navigationBar)
+        #endif
     }
 
+    #if targetEnvironment(macCatalyst)
+        /// Continues the header's color until the header is gone.
+        private var barBackground: AnyShapeStyle {
+            guard underBar != .cards, let level = selectedWarning?.DangerLevel else { return AnyShapeStyle(.bar) }
+            return AnyShapeStyle(level.color)
+        }
+    #endif
+
     private var barColorScheme: ColorScheme? {
-        guard isHeaderBelowBar, let level = selectedWarning?.DangerLevel, level != .unknown else { return nil }
+        guard underBar != .cards, let level = selectedWarning?.DangerLevel, level != .unknown else { return nil }
         return level == .level5 ? .dark : .light
     }
 
