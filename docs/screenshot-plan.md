@@ -3,8 +3,9 @@
 A reusable way to retake every store screenshot with one consistent, interesting
 forecast day. Written 29 December 2026 for [#19](https://github.com/follesoe/iVarsom/issues/19).
 
-[One command](#one-command) takes the app's own screens on iPhone and iPad. Widgets, iPhone Duo,
-the Mac and the app preview are done by hand; see [By hand](#by-hand).
+[One command](#one-command) takes the app's own screens on iPhone and iPad. Widgets, the page with
+both avalanche problems, iPhone Duo, Apple Watch, the Mac and the app preview are done by hand; see
+[By hand](#by-hand).
 
 ## The rule
 
@@ -77,7 +78,10 @@ day for the whole set. That is the only way to get one shared date everywhere.
    English in every language, and changing the simulator's language does not help.
 7. **English forecasts can contain other languages.** The assessment and snowpack notes from
    Norway are in Norwegian. On 19 March, the English forecast for Kebnekaisefjällen has a
-   Swedish sentence. The English forecast pictures therefore use Abisko/Riksgränsfjällen.
+   Swedish sentence, and the one for Abisko/Riksgränsfjällen starts with a standard text that says
+   nothing about the day. English therefore uses Svartisen where the assessment is out of view, and
+   the Icelandic forecast on iPad. Never show a translated text: the system's translation confuses
+   avalanche terms.
 8. **An iPad starts in portrait**, and `simctl` can't turn it. The first turn right after a
    start is ignored. Choose Full Screen Apps in Settings › Multitasking & Gestures, or the
    status bar has the app's name in the simulator's language.
@@ -88,20 +92,27 @@ At most ten images per device class and locale. Widgets lead, as #19 asks.
 
 | # | Scene | iPhone | iPad | Duo | Mac |
 | --- | --- | :-: | :-: | :-: | :-: |
-| 1 | Home Screen or desktop widgets | ✓ | ✓ | ✓ | ✓ |
+| 1 | Home Screen or desktop widgets | ✓ | ✓ | ✓ | |
 | 2 | Map with a region chosen, showing its card (iPhone, Mac) or forecast (iPad, Duo) | ✓ | ✓ | ✓ | ✓ |
 | 3 | Main forecast with avalanche problems | ✓ | ✓ | ✓ | ✓ |
-| 4 | Region list with the local tile and two favorites | ✓ | | | |
-| 5 | Lock Screen widgets | ✓ | ✓ | | |
-| 6 | Iceland map | ✓ | ✓ | | ✓ |
-| 7 | Iceland forecast | ✓ | ✓ | | ✓ |
-| 8 | Main forecast, dark | ✓ | ✓ | ✓ | ✓ |
-| 9 | Country settings | ✓ | | | |
-| 10 | Forecast on the outer display | | | ✓ | |
+| 4 | Both avalanche problems | ✓ | | | |
+| 5 | Region list with the local tile and two favorites, next to the forecast on Duo | ✓ | | ✓ | |
+| 6 | Lock Screen widgets | ✓ | | | |
+| 7 | Iceland map | ✓ | ✓ | | ✓ |
+| 8 | Iceland forecast | ✓ | ✓ | | ✓ |
+| 9 | Main forecast, dark (the map on iPad in English) | ✓ | ✓ | ✓ | ✓ |
+| 10 | Map, dark | | | | ✓ |
+| 11 | Swedish region split in two, only in Swedish | | ✓ | | ✓ |
+| 12 | Forecast and map on the outer display | | | ✓ | |
+| 13 | One large widget | ✓ | | | |
+
+Apple Watch has six: the forecast, a watch face, the region list, an avalanche problem, the map and
+the days. Apple refuses the iOS version without Apple Watch pictures.
 
 Locales are `en-US`, `no` and `sv`. Use Swedish forecasts in the Swedish set, so no
 Norwegian text appears there. In English, the assessment and snowpack cards of Norwegian
-forecasts are in Norwegian: keep them out of the picture.
+forecasts are in Norwegian: keep them out of the picture. On the Mac they show with the Translate
+button, which the simulators don't have.
 
 ## One command
 
@@ -113,9 +124,9 @@ scripts/screenshots.sh --device <simulator> --kind ipad
 scripts/screenshots.sh --device <simulator> --kind iphone --country iceland
 ```
 
-It takes scenes 2, 3 and 8, and 4 and 9 on iPhone, in all three languages, and puts them in a
-new folder in `build/screenshots` with a contact sheet. Use iPhone 18 Pro Max and iPad Pro
-13-inch for the store's sizes. With `--country iceland` it takes scenes 6 and 7 from the
+It takes scenes 2, 3 and 9, the region list on iPhone and the split region on iPad. English on iPad
+has no scene 3. The images go to a new folder in `build/screenshots` with a contact sheet. Use iPhone 18 Pro Max and iPad Pro
+13-inch for the store's sizes. With `--country iceland` it takes scenes 7 and 8 from the
 forecasts recorded on 29 December 2026. Nothing moves to `fastlane/` before review. The parts:
 
 - **Recordings.** `scripts/record_forecasts.py <date>` writes the Swedish overview for that day
@@ -146,14 +157,21 @@ These steps stay manual:
   Calendar icon, which shows the real date.
 - **Lock Screen widgets.** Clear the status bar time and the preview date, and use today's
   forecasts: the clock there can't be moved.
+- **Both avalanche problems.** Open `forecast:3017` and drag until both cards are in view. End the drag
+  slowly, or the page keeps moving.
+- **Apple Watch.** Use an Ultra (422 × 514) and save without transparency. Put the recording, the
+  favorites and the preview date in the app group of the Watch app. For the watch face, choose Modular
+  Duo with two large forecasts and a round one: the date would show the real day. The face follows the
+  simulator's language, which needs a restart.
 - **iPhone Duo.** Answer the widget's location question first. Use Partially Open for the map
   with a forecast, and Open with the sidebar hidden for two columns. Restart the simulator before
   each language: once it has been turned, the home indicator is drawn over the forecast. The first
   turn after a start is ignored, so check the picture's size.
 - **Mac.** Use a copy of the project with another bundle ID, so that the installed app, its
   widget and its favorites stay untouched. The window is 1280 × 826 points on a Retina screen;
-  cut off the title bar (`2560x1600+0+52`) and convert to sRGB. The desktop widgets were left
-  out in 6.1, since they need the person's own desktop.
+  cut off the title bar (`2560x1600+0+52`) and convert to sRGB. Draw the window as active, set the
+  position in the copy, and remove `UserAnnotation`: the map shows where the Mac really is. The
+  desktop widgets were left out in 6.1, since they need the person's own desktop.
 - **App preview.** 886 × 1920 for iPhone and 1600 × 1200 for iPad, 30 frames per second, 15 to 30
   seconds, H.264, with a silent stereo track. The picture at 5 seconds becomes the poster, so show
   the danger level there. Clips from `simctl` have uneven frame times: convert them to 30 frames per

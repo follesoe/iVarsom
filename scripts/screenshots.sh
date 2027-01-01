@@ -133,13 +133,6 @@ for LOCALE in $LOCALES; do
     sv) LANGUAGE=sv; REGION=sv_SE; MAIN=100008; FAVORITES="-int 100008 -int 100003"; POSITION=68.35,18.83 ;;
     *) fail "No scenes for $LOCALE" ;;
   esac
-  FORECAST=$MAIN
-  if [[ "$LOCALE" == en-US ]]; then
-    # The page shows the assessment, which Norway only writes in Norwegian. On 19 March,
-    # Kebnekaisefjällen (100008) has a Swedish sentence in its English forecast.
-    FORECAST=100002
-    [[ "$KIND" == iphone ]] || FAVORITES="-int 3017 -int 100002"
-  fi
   if [[ "$COUNTRY" == iceland ]]; then MAIN=200002; FAVORITES="-int 200002 -int 200001"; POSITION=65.68,-18.10; fi
   xcrun simctl location "$DEVICE" set "$POSITION"
   # Launch arguments can't carry a list of numbers.
@@ -154,13 +147,18 @@ for LOCALE in $LOCALES; do
     continue
   fi
   scene 02_map "map:$MAIN" 7
-  # Long enough for the location arrow in the status bar to be gone.
-  scene 03_forecast "forecast:$FORECAST" 9
-  if [[ "$KIND" == iphone ]]; then
-    scene 04_regions list 6
-    scene 09_settings settings 5
+  if [[ "$LOCALE" == en-US && "$KIND" == ipad ]]; then
+    # Two columns show the assessment, which Norway only writes in Norwegian. The English
+    # iPad set shows the Icelandic forecast instead, and the map in dark.
+    scene 08_map_dark "map:$MAIN" 7 dark
+    continue
   fi
-  scene 08_forecast_dark "forecast:$FORECAST" 6 dark
+  # Long enough for the location arrow in the status bar to be gone.
+  scene 03_forecast "forecast:$MAIN" 9
+  [[ "$KIND" == ipad ]] || scene 04_regions list 6
+  scene 08_forecast_dark "forecast:$MAIN" 6 dark
+  # Södra Jämtlandsfjällen was split that day, and the map shows a level for each part.
+  [[ "$LOCALE" != sv || "$KIND" == iphone ]] || scene 09_split_region map:100003 7
 done
 
 magick montage "$OUTPUT"/*/*.png -resize 420x -tile "x$(wc -w <<<"$LOCALES" | tr -d ' ')" -geometry +12+12 -background '#888' "$OUTPUT/contact-sheet.png"
