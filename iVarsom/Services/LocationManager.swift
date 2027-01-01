@@ -23,9 +23,16 @@ final class LocationManager: NSObject, LocationProviding, @preconcurrency CLLoca
     private var permissionRequests: [UUID: CheckedContinuation<Bool, any Error>] = [:]
     private var locationRequests: [UUID: CheckedContinuation<Location2D?, any Error>] = [:]
     private var timeout: Task<Void, Never>?
+    private let authorizationLimit: Duration
+    private let positionLimit: Duration
 
-    init(manager: CLLocationManager = CLLocationManager()) {
+    init(
+        manager: CLLocationManager = CLLocationManager(),
+        authorizationLimit: Duration = .seconds(10), positionLimit: Duration = .seconds(20)
+    ) {
         self.manager = manager
+        self.authorizationLimit = authorizationLimit
+        self.positionLimit = positionLimit
         super.init()
         manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
         manager.delegate = self
@@ -53,11 +60,17 @@ final class LocationManager: NSObject, LocationProviding, @preconcurrency CLLoca
     }
 
     // Wait for the initial delegate event instead of synchronously asking the
-    // location daemon during SwiftUI view construction.
+    // location daemon during SwiftUI view construction. The event may never come: a Mac
+    // that knows another copy of the app, signed differently, leaves this one without an answer.
     private func currentAuthorization() async throws -> CLAuthorizationStatus {
         try Task.checkCancellation()
         if let authorizationStatus { return authorizationStatus }
         let id = UUID()
+        let limit = Task { [weak self, authorizationLimit] in
+            guard (try? await Task.sleep(for: authorizationLimit)) != nil else { return }
+            self?.authorizationRequests.removeValue(forKey: id)?.resume(throwing: ForecastError.locationUnavailable)
+        }
+        defer { limit.cancel() }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { authorizationRequests[id] = $0 }
         } onCancel: {
@@ -92,9 +105,9 @@ final class LocationManager: NSObject, LocationProviding, @preconcurrency CLLoca
                 locationRequests[id] = continuation
                 if locationRequests.count == 1 {
                     manager.requestLocation()
-                    timeout = Task { [weak self] in
+                    timeout = Task { [weak self, positionLimit] in
                         do {
-                            try await Task.sleep(for: .seconds(20))
+                            try await Task.sleep(for: positionLimit)
                             self?.finishLocationRequests(.failure(CLError(.locationUnknown)))
                         } catch { /* The request completed or was cancelled. */ }
                     }

@@ -7,7 +7,7 @@ import Observation
 final class RegionLocationModel {
     private(set) var authorizationStatus: CLAuthorizationStatus?
     private(set) var isRefreshing = false
-    private var hasRefreshed = false
+    private(set) var hasRefreshed = false
     private(set) var coordinate: Location2D?
     /// The region the person is in or nearest to, with their own part's forecast
     /// on days it is split.

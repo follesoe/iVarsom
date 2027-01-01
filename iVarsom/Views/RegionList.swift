@@ -228,6 +228,8 @@ struct RegionList: View {
         case .denied: return "Location access is off. You can enable it in Settings."
         case .restricted: return "Location access is restricted on this device."
         case .authorizedAlways, .authorizedWhenInUse: return "Could not determine your current location."
+        // The system never said whether the app has access.
+        case nil where vm.location.hasRefreshed: return "Could not determine your current location."
         default: return "Show forecasts for the nearest region."
         }
     }

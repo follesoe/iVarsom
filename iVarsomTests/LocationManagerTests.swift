@@ -21,6 +21,15 @@ private final class StubNativeLocationManager: CLLocationManager {
     override func stopUpdatingLocation() {}
 }
 
+/// Never reports an authorization by itself, like a system that doesn't answer the app.
+private final class SilentNativeLocationManager: CLLocationManager {
+    override var delegate: (any CLLocationManagerDelegate)? {
+        get { nil }
+        set {}
+    }
+    override var authorizationStatus: CLAuthorizationStatus { .authorizedWhenInUse }
+}
+
 @MainActor
 struct LocationManagerTests {
     @Test("Only an explicit request prompts for an undecided permission",
@@ -60,7 +69,7 @@ struct LocationManagerTests {
     @Test func deliversDelegateCoordinate() async throws {
         let (events, requested) = AsyncStream<Void>.makeStream()
         let native = StubNativeLocationManager(requested: requested)
-        let service = LocationManager(manager: native)
+        let service = LocationManager(manager: native, positionLimit: .seconds(600))
         service.locationManagerDidChangeAuthorization(native)
         let task = Task { try await service.updateLocation() }
         var iterator = events.makeAsyncIterator()
@@ -71,10 +80,37 @@ struct LocationManagerTests {
         #expect(coordinate?.longitude == 18)
     }
 
+    @Test("The wait for an authorization that never comes ends, and a late answer still counts")
+    func authorizationWithoutAnswer() async throws {
+        let native = SilentNativeLocationManager()
+        let service = LocationManager(manager: native, authorizationLimit: .milliseconds(20))
+        await #expect(throws: ForecastError.locationUnavailable) { try await service.checkAuthorization() }
+        await #expect(throws: ForecastError.locationUnavailable) { try await service.requestPermission() }
+        #expect(service.authorizationStatus == nil)
+        service.locationManagerDidChangeAuthorization(native)
+        #expect(try await service.checkAuthorization())
+    }
+
+    @Test("The search for the local region ends when the system doesn't answer")
+    func searchEndsWithoutAuthorization() async throws {
+        let service = LocationManager(manager: SilentNativeLocationManager(), authorizationLimit: .milliseconds(20))
+        let repository = WarningRepository(
+            norway: StubNorwayClient(), sweden: StubSwedenClient(), iceland: StubIcelandClient(), cache: nil)
+        let model = RegionLocationModel(manager: service, repository: repository)
+        await model.readAuthorization()
+        #expect(!model.isFindingLocation)
+        await model.refresh(regions: [], requestPermission: true)
+        #expect(!model.isFindingLocation)
+        #expect(model.hasRefreshed)
+        #expect(model.region == nil)
+        #expect(model.authorizationStatus == nil)
+    }
+
     @Test func cancellationResumesPendingRequest() async {
         let (events, requested) = AsyncStream<Void>.makeStream()
         let native = StubNativeLocationManager(requested: requested)
-        let service = LocationManager(manager: native)
+        // Longer than the other tests can keep the main actor busy.
+        let service = LocationManager(manager: native, positionLimit: .seconds(600))
         service.locationManagerDidChangeAuthorization(native)
         let task = Task { try await service.updateLocation() }
         var iterator = events.makeAsyncIterator()

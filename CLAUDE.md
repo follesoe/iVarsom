@@ -50,7 +50,7 @@ The app uses focused observable presentation models with protocols at service bo
 
 **LocationManager** (`Services/LocationManager.swift`):
 - Native Core Location wrapper isolated entirely to MainActor
-- Cancellation-aware permission/update operations; one-shot location requests time out after 20 seconds
+- Cancellation-aware permission/update operations; one-shot location requests time out after 20 seconds, and the wait for the first authorization answer after 10 (it may never come)
 - Construct and read authorization on MainActor, including in widgets and intents
 
 **RegionBrowserModel** (`ViewModels/RegionBrowserModel.swift`):
