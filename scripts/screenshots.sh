@@ -103,7 +103,7 @@ problem() {
 launch() {
   SIMCTL_CHILD_SKREDVARSEL_PREVIEW_DATE="$DATE" SIMCTL_CHILD_SKREDVARSEL_SCENE="$1" \
     xcrun simctl launch --terminate-running-process "$DEVICE" "$APP" \
-    -AppleLanguages "($LANGUAGE)" -AppleLocale "$REGION" -showRegionSiriTip NO \
+    -AppleLanguages "($LANGUAGE)" -AppleLocale "$REGION" \
     -selectedForecastCountries "$COUNTRIES" >/dev/null
   sleep "$2"
 }

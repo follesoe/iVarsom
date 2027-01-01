@@ -62,10 +62,9 @@ day for the whole set. That is the only way to get one shared date everywhere.
 4. **Saved forecasts come first.** A repeat launch shows the previous list with a clock and
    a time in the section headers, also after a change of preview date. Wait until the clocks
    are gone. A first launch on a new simulator can take several seconds.
-5. **The Siri tip** can take space on the forecast page.
-6. **Widgets need the clock in shared preferences**, and an ad hoc signed build. See
+5. **Widgets need the clock in shared preferences**, and an ad hoc signed build. See
    [Widget capture setup](iphone-duo.md#widget-capture-setup).
-7. **The status bar date is separate, and the order matters.** Set the icons first and the
+6. **The status bar date is separate, and the order matters.** Set the icons first and the
    time last, in two commands. Together, or in the other order, the iPad showed "Sun 19 Mar"
    for a Thursday. The time needs a full timestamp with milliseconds:
 
@@ -76,10 +75,10 @@ day for the whole set. That is the only way to get one shared date everywhere.
 
    The Lock Screen clock is not tested with this override. The iPad writes this date in
    English in every language, and changing the simulator's language does not help.
-8. **English forecasts can contain other languages.** The assessment and snowpack notes from
+7. **English forecasts can contain other languages.** The assessment and snowpack notes from
    Norway are in Norwegian. On 19 March, the English forecast for Kebnekaisefjällen has a
    Swedish sentence. The English forecast pictures therefore use Abisko/Riksgränsfjällen.
-9. **An iPad starts in portrait**, and `simctl` can't turn it. The first turn right after a
+8. **An iPad starts in portrait**, and `simctl` can't turn it. The first turn right after a
    start is ignored. Choose Full Screen Apps in Settings › Multitasking & Gestures, or the
    status bar has the app's name in the simulator's language.
 

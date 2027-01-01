@@ -21,7 +21,6 @@ struct RegionDetail: View {
     @State private var division: ColumnDivision?
     @State private var headerHeight: CGFloat = 0
     @State private var isHeaderBelowBar = true
-    @AppStorage("showRegionSiriTip") private var showSiriTip = true
     @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 340.0
 
     enum PendingDetails: Equatable { case loading, failed }
@@ -156,13 +155,6 @@ struct RegionDetail: View {
             RegionMapCard(region: selectedRegion, warning: warning.summary, showOnMap: showOnMap)
                 .fillsForecastColumn()
         }
-        #if !targetEnvironment(macCatalyst)
-        if showSiriTip, let option = RegionOption.allOptions.first(where: { $0.id == selectedRegion.id }) {
-            SiriTipView(intent: GetAvalancheWarningIntent(region: RegionConfigOptionAppEntity(option)),
-                        isVisible: $showSiriTip)
-                .id(option.id)
-        }
-        #endif
         ForecastSourceCard(warning: warning)
     }
 
