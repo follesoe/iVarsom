@@ -1,0 +1,48 @@
+{
+  "iphone": {
+    "en-US": [
+      {"clip": "iphone-en-US-forecast", "start": 0, "length": 4.3, "still": 1.5, "caption": "Avalanche forecasts\nfor your region", "bottom": 1670},
+      {"clip": "iphone-en-US-forecast", "start": 2.5, "length": 2.7, "caption": "See the danger level first", "bottom": 1670},
+      {"clip": "iphone-en-US-forecast", "start": 4.9, "length": 4.6, "caption": "Understand the\navalanche problems", "bottom": 1670},
+      {"clip": "iphone-en-US-map", "start": 0.6, "length": 5.4, "caption": "Follow the danger\nday by day", "bottom": 1400},
+      {"clip": "iphone-en-US-widgets", "start": 0.9, "length": 4.4, "caption": "Widgets for your\nHome Screen", "bottom": 1640}
+    ],
+    "no": [
+      {"clip": "iphone-no-forecast", "start": 0, "length": 4.0, "still": 1.5, "caption": "Skredvarsel for\nregionen din", "bottom": 1670},
+      {"clip": "iphone-no-forecast", "start": 2.2, "length": 2.9, "caption": "Se faregraden først", "bottom": 1670},
+      {"clip": "iphone-no-forecast", "start": 4.8, "length": 4.7, "caption": "Forstå skredproblemene", "bottom": 1670},
+      {"clip": "iphone-no-map", "start": 0.6, "length": 5.6, "caption": "Følg faren dag for dag", "bottom": 1400},
+      {"clip": "iphone-no-widgets", "start": 0.9, "length": 4.4, "caption": "Widgeter på\nHjem-skjermen", "bottom": 1640}
+    ],
+    "sv": [
+      {"clip": "iphone-sv-forecast", "start": 0, "length": 4.3, "still": 1.5, "caption": "Lavinprognos för\nditt område", "bottom": 1670},
+      {"clip": "iphone-sv-forecast", "start": 2.5, "length": 2.8, "caption": "Se faronivån först", "bottom": 1670},
+      {"clip": "iphone-sv-forecast", "start": 5.0, "length": 4.6, "caption": "Förstå lavinproblemen", "bottom": 1670},
+      {"clip": "iphone-sv-map", "start": 0, "length": 4.8, "still": 0.4, "caption": "Alla områden på kartan", "bottom": 1400},
+      {"clip": "iphone-sv-widgets", "start": 0.9, "length": 4.3, "caption": "Widgetar på\nhemskärmen", "bottom": 1640}
+    ]
+  },
+  "ipad": {
+    "en-US": [
+      {"clip": "ipad-en-US-map", "start": 0, "length": 3.5, "still": 1.2, "caption": "Avalanche forecasts for your region", "bottom": 1070, "center": 985},
+      {"clip": "ipad-en-US-map", "start": 2.0, "length": 2.83, "caption": "See the danger level first", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-en-US-map", "start": 4.53, "length": 3.7, "caption": "Follow the danger\nday by day", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-en-US-forecast", "start": 0, "length": 4.4, "still": 0.73, "caption": "Understand the avalanche problems", "bottom": 1172, "center": 985},
+      {"clip": "ipad-en-US-forecast", "start": 3.37, "length": 4.3, "caption": "Widgets for your Home Screen", "bottom": 975, "center": 800}
+    ],
+    "no": [
+      {"clip": "ipad-no-map", "start": 0, "length": 3.4, "still": 1.2, "caption": "Skredvarsel for regionen din", "bottom": 1070, "center": 985},
+      {"clip": "ipad-no-map", "start": 1.9, "length": 2.87, "caption": "Se faregraden først", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-no-map", "start": 4.47, "length": 3.7, "caption": "Følg faren dag for dag", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-no-forecast", "start": 0, "length": 4.4, "still": 0.7, "caption": "Forstå skredproblemene", "bottom": 1172, "center": 985},
+      {"clip": "ipad-no-forecast", "start": 3.4, "length": 4.3, "caption": "Widgeter på Hjem-skjermen", "bottom": 975, "center": 800}
+    ],
+    "sv": [
+      {"clip": "ipad-sv-map", "start": 0, "length": 3.5, "still": 1.2, "caption": "Lavinprognos för ditt område", "bottom": 1070, "center": 985},
+      {"clip": "ipad-sv-map", "start": 2.0, "length": 2.72, "caption": "Se faronivån först", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-sv-map", "start": 5.45, "length": 3.7, "caption": "Välj område på kartan", "bottom": 1070, "center": 1145},
+      {"clip": "ipad-sv-forecast", "start": 0, "length": 4.4, "still": 0.7, "caption": "Förstå lavinproblemen", "bottom": 1172, "center": 985},
+      {"clip": "ipad-sv-forecast", "start": 3.4, "length": 4.3, "caption": "Widgetar på hemskärmen", "bottom": 975, "center": 800}
+    ]
+  }
+}

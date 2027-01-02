@@ -181,6 +181,13 @@ These steps stay manual:
 - **iPad preview.** Record in landscape. The first turn after the simulator starts is ignored, so
   turn it twice. Slow scrolls stutter in the recording: show the forecast page standing still. In
   Swedish, tap Kebnekaisefjällen and then Abisko on the map in place of changing the day.
+- **Recording and cutting the previews.** Record a simulator with
+  `xcrun simctl io <device> recordVideo --codec h264 --mask ignored <clip>.mp4`, and stop with
+  Control-C. Each language has three clips for iPhone (`forecast`, `map`, `widgets`) and two for iPad
+  (`map`, and `forecast`, which ends on the Home Screen), named like `iphone-en-US-forecast.mp4`.
+  The scenes, their times and the captions are in `scripts/app_previews.json`: change the times to
+  fit new clips. Then `scripts/app_previews.py build/app-previews/<version>` writes all six movies
+  to `movies/` in that folder.
 
 ## Every time
 
@@ -201,6 +208,9 @@ These steps stay manual:
    processed them, and can be run again if that takes too long. The Mac draft gets no movies.
 
 ## Saved so far
+
+`build/app-previews/6.1` (ignored by Git) holds the 15 clips of the 6.1 previews. They are only on
+the Mac that recorded them, and with them a caption can change without a new recording.
 
 `build/forecast-recordings/2026-12-29` (ignored by Git) holds the five Icelandic
 bulletins in English and Icelandic, and the Swedish overview in both languages. Neither
