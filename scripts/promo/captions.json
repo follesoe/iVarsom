@@ -1,0 +1,71 @@
+{
+  "no": {
+    "captions": [
+      {"from": -0.5, "to": 5.0, "title": "Se skredfaren\nmed et blikk", "text": "Widgeter på Hjem-skjermen og låseskjermen"},
+      {"from": 5.5, "to": 8.9, "title": "Hele varselet\nfor regionen din", "text": "Faregrad, sammendrag og utvikling dag for dag"},
+      {"from": 9.4, "to": 12.9, "title": "Hva slags skred,\nog hvor i terrenget", "text": "Skredproblemer, himmelretninger og høyder"},
+      {"from": 13.4, "to": 18.1, "title": "Følg skredfaren\npå kartet", "text": "I dag, i morgen og dagen etter"},
+      {"from": 18.8, "to": 20.7, "title": "Norge", "text": "Varsler fra varsom.no"},
+      {"from": 21.4, "to": 24.2, "title": "Sverige", "text": "Varsler fra lavinprognoser.se"},
+      {"from": 24.8, "to": 27.4, "title": "Island", "text": "Varsler fra vedur.is"},
+      {"from": 28.2, "to": 30.3, "title": "Tre land i én app", "text": "Velg hvilke du vil følge"},
+      {"from": 31.0, "to": 33.1, "title": "Rett på håndleddet", "text": "Se skredfaren på urskiven"},
+      {"from": 33.6, "to": 38.3, "title": "Egen app for\nApple Watch", "text": "Faregrad, skredproblemer og kart"},
+      {"from": 39.0, "to": 45.0, "title": "Brett ut for\nmer oversikt", "text": "Tilpasset iPhone Duo"},
+      {"from": 45.7, "to": 49.3, "title": "Kart og varsel\nside om side", "text": "Tilpasset iPad"},
+      {"from": 50.1, "to": 54.0, "title": "iPhone, iPad, Mac\nog Apple Watch", "text": "Skredvarselet på alle skjermene dine"}
+    ],
+    "end": {
+      "from": 54.6,
+      "name": "Skredvarsel",
+      "points": ["Helt gratis", "Ingen reklame", "Ingen konto"],
+      "action": "Last ned i App Store"
+    }
+  },
+  "sv": {
+    "captions": [
+      {"from": -0.5, "to": 5.0, "title": "Se lavinfaran\nmed en blick", "text": "Widgetar på hemskärmen och låsskärmen"},
+      {"from": 5.5, "to": 8.9, "title": "Hela prognosen\nför ditt område", "text": "Faronivå, sammanfattning och utveckling"},
+      {"from": 9.4, "to": 12.9, "title": "Vilken typ av lavin,\noch var i terrängen", "text": "Lavinproblem, väderstreck och höjdlägen"},
+      {"from": 13.4, "to": 18.1, "title": "Hitta ditt område\npå kartan", "text": "Tryck på det för att läsa prognosen"},
+      {"from": 18.8, "to": 20.7, "title": "Sverige", "text": "Prognoser från lavinprognoser.se"},
+      {"from": 21.4, "to": 24.2, "title": "Norge", "text": "Prognoser från varsom.no"},
+      {"from": 24.8, "to": 27.4, "title": "Island", "text": "Prognoser från vedur.is"},
+      {"from": 28.2, "to": 30.3, "title": "Tre länder i en app", "text": "Välj vilka du vill följa"},
+      {"from": 31.0, "to": 33.1, "title": "Direkt på handleden", "text": "Se lavinfaran på urtavlan"},
+      {"from": 33.6, "to": 38.3, "title": "Egen app för\nApple Watch", "text": "Faronivå, lavinproblem och karta"},
+      {"from": 39.0, "to": 45.0, "title": "Vik ut för\nbättre överblick", "text": "Anpassad för iPhone Duo"},
+      {"from": 45.7, "to": 49.3, "title": "Karta och prognos\nsida vid sida", "text": "Anpassad för iPad"},
+      {"from": 50.1, "to": 54.0, "title": "iPhone, iPad, Mac\noch Apple Watch", "text": "Lavinprognosen på alla dina skärmar"}
+    ],
+    "end": {
+      "from": 54.6,
+      "name": "Lavinvarning",
+      "points": ["Helt gratis", "Ingen reklam", "Inget konto"],
+      "action": "Hämta i App Store"
+    }
+  },
+  "en-US": {
+    "captions": [
+      {"from": -0.5, "to": 5.0, "title": "See avalanche danger\nat a glance", "text": "Widgets for your Home Screen and Lock Screen"},
+      {"from": 5.5, "to": 8.9, "title": "The full forecast\nfor your region", "text": "Danger level, summary and day-by-day trend"},
+      {"from": 9.4, "to": 12.9, "title": "What kind of\navalanche, and where", "text": "Avalanche problems, aspects and elevations"},
+      {"from": 13.4, "to": 18.1, "title": "Follow the danger\non the map", "text": "Today, tomorrow and the day after"},
+      {"from": 18.8, "to": 20.7, "title": "Norway", "text": "Forecasts from varsom.no"},
+      {"from": 21.4, "to": 24.2, "title": "Sweden", "text": "Forecasts from lavinprognoser.se"},
+      {"from": 24.8, "to": 27.4, "title": "Iceland", "text": "Forecasts from vedur.is"},
+      {"from": 28.2, "to": 30.3, "title": "Three countries,\none app", "text": "Choose which ones to follow"},
+      {"from": 31.0, "to": 33.1, "title": "Right on your wrist", "text": "See the danger on your watch face"},
+      {"from": 33.6, "to": 38.3, "title": "A full app for\nApple Watch", "text": "Danger level, avalanche problems and map"},
+      {"from": 39.0, "to": 45.0, "title": "Unfold for\nthe bigger picture", "text": "Designed for iPhone Duo"},
+      {"from": 45.7, "to": 49.3, "title": "Map and forecast\nside by side", "text": "Designed for iPad"},
+      {"from": 50.1, "to": 54.0, "title": "iPhone, iPad, Mac\nand Apple Watch", "text": "Avalanche forecasts on all your screens"}
+    ],
+    "end": {
+      "from": 54.6,
+      "name": "Avalanche Forecast",
+      "points": ["Completely free", "No ads", "No account"],
+      "action": "Download on the App Store"
+    }
+  }
+}
